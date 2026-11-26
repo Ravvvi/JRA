@@ -39,9 +39,6 @@ export default function Navbar() {
           <Link href="/#faq" className="hover:text-slate-900 transition-colors">
             FAQ
           </Link>
-          <Link href="/absensi" className="hover:text-slate-900 transition-colors">
-            Absensi Cafe
-          </Link>
           <Link
             href="/admin"
             className="text-slate-400 hover:text-slate-700 text-xs font-medium transition-colors"
@@ -50,14 +47,8 @@ export default function Navbar() {
           </Link>
         </nav>
 
-        {/* desktop action buttons */}
+        {/* desktop action button */}
         <div className="hidden md:flex items-center gap-3">
-          <Link
-            href="/absensi"
-            className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-colors"
-          >
-            Check-in Cafe
-          </Link>
           <Link
             href="/trial-class"
             className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-colors"
@@ -107,13 +98,6 @@ export default function Navbar() {
             className="block py-1.5"
           >
             FAQ
-          </Link>
-          <Link
-            href="/absensi"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block py-1.5"
-          >
-            Absensi Cafe
           </Link>
           <Link
             href="/admin"

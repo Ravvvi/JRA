@@ -77,8 +77,8 @@ export default function HomePage() {
 
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
               Bangun kemampuan logika, elektronika, dan pemrograman robot dari nol.
-              Pilih belajar santai setiap hari Minggu di cafe partner atau sesi
-              privat 1-on-1 langsung di rumah Anda.
+              Belajar santai setiap hari Minggu di cafe partner bersama mentor
+              dan teman satu komunitas.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -276,8 +276,8 @@ export default function HomePage() {
                 <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
                   <li>✓ Pertemuan rutin hari Minggu di Cafe</li>
                   <li>✓ Free 1 Minuman Cafe tiap sesi</li>
-                  <li>✓ <strong>1 Orang 1 Robot (Diberikan &amp; Dibawa Pulang)</strong></li>
-                  <li>✓ Praktik merakit &amp; coding mandiri bersama mentor</li>
+                  <li>✓ <strong>1 Orang 1 Robot (Diberikan & Dibawa Pulang)</strong></li>
+                  <li>✓ Praktik merakit & coding mandiri bersama mentor</li>
                 </ul>
               </div>
 
@@ -289,40 +289,50 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* private card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between hover:shadow-md transition-shadow">
+            {/* private card (coming soon) */}
+            <div className="bg-slate-50/80 rounded-2xl border border-slate-200 p-6 flex flex-col justify-between relative opacity-90">
               <div>
-                <span className="inline-block px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold mb-4">
-                  1-on-1 Ke Rumah
-                </span>
-                <h3 className="text-xl font-extrabold text-slate-900">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-600 text-xs font-bold">
+                    1-on-1 Ke Rumah
+                  </span>
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
+                    Coming Soon
+                  </span>
+                </div>
+
+                <h3 className="text-xl font-extrabold text-slate-800">
                   Private Course
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Pendampingan eksklusif satu siswa satu coach langsung di rumah Anda.
+                  Pendampingan eksklusif satu siswa satu coach langsung di rumah Anda. Segera hadir!
                 </p>
 
-                <div className="my-5 py-4 border-y border-slate-100">
-                  <span className="text-2xl font-extrabold text-slate-900">
-                    Rp 250.000
+                <div className="my-5 py-4 border-y border-slate-200/70">
+                  <span className="text-xl font-extrabold text-slate-500">
+                    Coming Soon
                   </span>
-                  <span className="text-xs text-slate-500"> / sesi</span>
-                </div>
+                  <span className="text-xs text-slate-400 block mt-0.5">
+                    Pendaftaran belum dibuka
+                  </span>
 
-                <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
-                  <li>✓ Coach datang langsung ke rumah siswa</li>
-                  <li>✓ Jadwal &amp; hari belajar fleksibel</li>
-                  <li>✓ Kit pembelajaran dibawa oleh coach</li>
-                  <li>✓ Laporan perkembangan personal tiap sesi</li>
+                </div>
+                
+                <ul className="space-y-2.5 text-xs text-slate-500 mb-6">
+                  <li>• Coach datang langsung ke rumah siswa</li>
+                  <li>• Jadwal & hari belajar fleksibel</li>
+                  <li>• Kit pembelajaran dibawa oleh coach</li>
+                  <li>• Laporan perkembangan personal tiap sesi</li>
                 </ul>
               </div>
 
-              <Link
-                href="/trial-class"
-                className="block w-full text-center py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-900 font-bold text-xs transition-colors"
+              <button
+                type="button"
+                disabled
+                className="block w-full text-center py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs cursor-not-allowed"
               >
-                Pilih Private Course →
-              </Link>
+                Segera Hadir (Coming Soon)
+              </button>
             </div>
           </div>
         </div>
@@ -376,7 +386,7 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
-              Alur Mudah &amp; Praktis
+              Alur Mudah & Praktis
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">
               4 Langkah Mulai Belajar di JRA
@@ -499,7 +509,7 @@ export default function HomePage() {
       <footer className="mt-auto border-t border-slate-200 bg-slate-50 py-8 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-semibold text-slate-700">
-            © {new Date().getFullYear()} Java Robotic Academy. All rights reserved.
+            © 2026 Java Robotic Academy. All rights reserved.
           </span>
           <div className="flex items-center gap-5">
             <Link href="/trial-class" className="hover:text-slate-900">

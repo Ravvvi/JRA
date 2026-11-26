@@ -17,25 +17,17 @@ interface JraPackageSelectorProps {
 }
 
 export default function JraPackageSelector({
-  selectedCategory,
+  
   onSelectCategory,
   selectedPackageId,
   onSelectPackage,
   onOpenCheckout,
 }: JraPackageSelectorProps) {
+  // force community package since private course is coming soon
   const activePackage =
-    PROGRAM_PACKAGES.find((p) => p.id === selectedPackageId) ||
-    PROGRAM_PACKAGES[1];
-
-  // switch category handler
-  const handleCategoryChange = (cat: ProgramCategory) => {
-    onSelectCategory(cat);
-    if (cat === "komunitas") {
-      onSelectPackage("komunitas-premium");
-    } else {
-      onSelectPackage("private-home");
-    }
-  };
+    selectedPackageId === "komunitas-basic"
+      ? PROGRAM_PACKAGES[0]
+      : PROGRAM_PACKAGES[1];
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
@@ -47,14 +39,16 @@ export default function JraPackageSelector({
 
         {/* category cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* active community category */}
           <button
             type="button"
-            onClick={() => handleCategoryChange("komunitas")}
-            className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedCategory === "komunitas"
-                ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/20"
-                : "border-slate-200 bg-white hover:border-slate-300"
-            }`}
+            onClick={() => {
+              onSelectCategory("komunitas");
+              if (selectedPackageId === "private-home") {
+                onSelectPackage("komunitas-premium");
+              }
+            }}
+            className="p-4 rounded-xl border border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/20 text-left transition-all cursor-pointer"
           >
             <div className="flex items-center justify-between mb-1">
               <span className="font-bold text-slate-900 text-base">
@@ -65,65 +59,58 @@ export default function JraPackageSelector({
               </span>
             </div>
             <p className="text-xs text-slate-600">
-              Belajar santai setiap hari Minggu di cafe partner. Tersedia paket Basic (Rp 50.000) & Premium (Rp 500.000).
+              Belajar santai setiap hari Minggu di cafe partner. Tersedia paket
+              Basic (Rp 50.000) & Premium (Rp 500.000).
             </p>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleCategoryChange("private")}
-            className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedCategory === "private"
-                ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/20"
-                : "border-slate-200 bg-white hover:border-slate-300"
-            }`}
-          >
+          {/* disabled coming soon private category */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-100/80 text-left opacity-80 select-none cursor-not-allowed">
             <div className="flex items-center justify-between mb-1">
-              <span className="font-bold text-slate-900 text-base">
+              <span className="font-bold text-slate-700 text-base">
                 Private Course (Ke Rumah)
               </span>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                1-on-1 Home
+              <span className="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                Coming Soon
               </span>
             </div>
-            <p className="text-xs text-slate-600">
-              Coach datang langsung ke rumah siswa dengan jadwal fleksibel (Rp 250.000 / sesi).
+            <p className="text-xs text-slate-500">
+              Coach datang langsung ke rumah siswa dengan jadwal fleksibel.
+              Pendaftaran program ini segera dibuka.
             </p>
-          </button>
+          </div>
         </div>
 
         {/* community sub-package tabs */}
-        {selectedCategory === "komunitas" && (
-          <div className="mt-5 pt-5 border-t border-slate-200/80">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-              2. Pilih Paket Komunitas (Setelah Registrasi Awal Rp 100.000)
-            </span>
-            <div className="inline-flex flex-wrap rounded-xl bg-slate-200/75 p-1 gap-1">
-              <button
-                type="button"
-                onClick={() => onSelectPackage("komunitas-basic")}
-                className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                  selectedPackageId === "komunitas-basic"
-                    ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Basic — Rp 50.000 / pertemuan
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectPackage("komunitas-premium")}
-                className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                  selectedPackageId === "komunitas-premium"
-                    ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Premium — Rp 500.000 / pertemuan
-              </button>
-            </div>
+        <div className="mt-5 pt-5 border-t border-slate-200/80">
+          <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            2. Pilih Paket Komunitas (Setelah Registrasi Awal Rp 100.000)
+          </span>
+          <div className="inline-flex flex-wrap rounded-xl bg-slate-200/75 p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => onSelectPackage("komunitas-basic")}
+              className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+                activePackage.id === "komunitas-basic"
+                  ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Basic — Rp 50.000 / pertemuan
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectPackage("komunitas-premium")}
+              className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+                activePackage.id === "komunitas-premium"
+                  ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Premium — Rp 500.000 / pertemuan
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
       {/* split details & benefits */}
@@ -168,9 +155,7 @@ export default function JraPackageSelector({
                     Biaya Pertemuan
                   </span>
                   <span className="text-xs text-slate-500">
-                    {selectedCategory === "komunitas"
-                      ? "Absensi & pembayaran saat sesi berlangsung"
-                      : "Pembayaran per sesi jadwal privat"}
+                    Absensi & pembayaran saat sesi berlangsung
                   </span>
                 </div>
                 <div className="text-right">
@@ -186,7 +171,10 @@ export default function JraPackageSelector({
 
             {/* hp notification info */}
             <div className="mb-6 rounded-xl bg-blue-50/70 border border-blue-100 p-3.5 text-xs text-blue-900 leading-relaxed">
-              <strong>Notifikasi Jadwal & Lokasi ke HP Anda:</strong> Setelah pendaftaran & konfirmasi pembayaran selesai, informasi lokasi cafe untuk pertemuan <strong>hari Minggu berikutnya</strong> akan langsung dikirimkan ke nomor WhatsApp/HP Anda.
+              <strong>Notifikasi Jadwal & Lokasi ke HP Anda:</strong> Setelah
+              pendaftaran & konfirmasi pembayaran selesai, informasi lokasi
+              cafe untuk pertemuan <strong>hari Minggu berikutnya</strong> akan
+              langsung dikirimkan ke nomor WhatsApp/HP Anda.
             </div>
           </div>
 
@@ -233,8 +221,10 @@ export default function JraPackageSelector({
           </div>
 
           <div className="mt-8 p-4 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
-            <strong>Sistem Absensi di Cafe:</strong> Saat hadir offline di cafe, cukup{" "}
-            <strong>scan QR Code meja JRA</strong> lalu masukkan akun member JRA Anda untuk absensi dan pencatatan sesi (Basic Rp 50.000 / Premium Rp 500.000).{" "}
+            <strong>Sistem Absensi di Cafe:</strong> Saat hadir offline di cafe,
+            cukup <strong>scan QR Code meja JRA</strong> lalu masukkan akun
+            member JRA Anda untuk absensi dan pencatatan sesi (Basic Rp 50.000 /
+            Premium Rp 500.000).{" "}
             <Link
               href="/absensi"
               className="underline font-bold text-amber-950 ml-1"
