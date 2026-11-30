@@ -21,7 +21,7 @@ export interface ProgramPackage {
 }
 
 // whatsapp cs number
-export const JRA_WHATSAPP_NUMBER = "6281220049595";
+export const JRA_WHATSAPP_NUMBER = "+6282295983438";
 
 export const PROGRAM_PACKAGES: ProgramPackage[] = [
   {

@@ -21,7 +21,7 @@ export default function AdminPage() {
         setMembers(data.members);
       }
     } catch (err) {
-      console.error("Gagal mengambil data member dari Supabase:", err);
+      console.error("Failed to fetch member data from Supabase:", err);
     } finally {
       setIsLoading(false);
     }
@@ -53,10 +53,10 @@ export default function AdminPage() {
       `*Program:* ${member.packageTitle}`,
       `*Starter Kit:* Kaos (${member.shirtSize}) + ID Card Member`,
       ``,
-      `📍 *Jadwal Kehadiran Pertemuan Perdana:*`,
+      ` *Jadwal Kehadiran Pertemuan Perdana:*`,
       `Silakan hadir pada *Hari Minggu berikutnya* di *${cafeMeetupInfo}* untuk pengambilan Kaos + ID Card sekaligus sesi belajar perdana.`,
       ``,
-      `Sampai jumpa di lokasi! 🤖`,
+      `Sampai jumpa di lokasi! `,
     ].join("\n");
 
     window.open(
@@ -173,11 +173,11 @@ export default function AdminPage() {
                       <td className="px-5 py-4">
                         {m.status === "ACTIVE" ? (
                           <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] tracking-wide">
-                            ✓ AKTIF &amp; TERNOTIFIKASI
+                             AKTIF &amp; TERNOTIFIKASI
                           </span>
                         ) : (
                           <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] tracking-wide">
-                            ⏳ MENUNGGU KONFIRMASI
+                             MENUNGGU KONFIRMASI
                           </span>
                         )}
                       </td>
@@ -192,8 +192,8 @@ export default function AdminPage() {
                           }`}
                         >
                           {m.status === "ACTIVE"
-                            ? "Kirim Ulang Notif 📲"
-                            : "ACC & Kirim Notif 📲"}
+                            ? "Kirim Ulang Notif"
+                            : "ACC & Kirim Notif"}
                         </button>
                         <button
                           type="button"

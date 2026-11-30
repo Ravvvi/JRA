@@ -169,7 +169,6 @@ export default function JraPackageSelector({
               </div>
             </div>
 
-            {/* hp notification info */}
             <div className="mb-6 rounded-xl bg-blue-50/70 border border-blue-100 p-3.5 text-xs text-blue-900 leading-relaxed">
               <strong>Notifikasi Jadwal & Lokasi ke HP Anda:</strong> Setelah
               pendaftaran & konfirmasi pembayaran selesai, informasi lokasi

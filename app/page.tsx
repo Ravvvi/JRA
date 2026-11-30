@@ -139,7 +139,6 @@ export default function HomePage() {
               <div className="space-y-3 text-sm">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
-                    👕
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
@@ -153,7 +152,6 @@ export default function HomePage() {
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
-                    🪪
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
@@ -167,7 +165,6 @@ export default function HomePage() {
 
                 <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-                    📍
                   </div>
                   <div>
                     <span className="font-bold text-blue-950 block text-xs sm:text-sm">

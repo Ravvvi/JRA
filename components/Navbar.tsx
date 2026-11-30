@@ -4,17 +4,18 @@ import React, { useState } from "react";
 import Link from "next/link";
 
 export default function Navbar() {
-  // mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* brand logo */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-xs">
-            JRA
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/jra-logo.jpeg"
+            alt="Logo Java Robotic Academy"
+            className="w-9 h-9 rounded-xl object-cover shadow-xs"
+          />
           <div className="leading-tight">
             <span className="font-extrabold text-slate-900 text-base block tracking-tight">
               Java Robotic
@@ -25,7 +26,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* desktop navigation */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
           <Link href="/#program" className="hover:text-slate-900 transition-colors">
             Program
@@ -39,15 +39,8 @@ export default function Navbar() {
           <Link href="/#faq" className="hover:text-slate-900 transition-colors">
             FAQ
           </Link>
-          <Link
-            href="/admin"
-            className="text-slate-400 hover:text-slate-700 text-xs font-medium transition-colors"
-          >
-            Admin
-          </Link>
         </nav>
 
-        {/* desktop action button */}
         <div className="hidden md:flex items-center gap-3">
           <Link
             href="/trial-class"
@@ -57,7 +50,6 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* mobile toggle button */}
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -68,7 +60,6 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* mobile dropdown menu */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-3 text-sm font-semibold text-slate-700">
           <Link
@@ -98,13 +89,6 @@ export default function Navbar() {
             className="block py-1.5"
           >
             FAQ
-          </Link>
-          <Link
-            href="/admin"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block py-1.5 text-slate-400 text-xs"
-          >
-            Panel Admin
           </Link>
           <div className="pt-2">
             <Link

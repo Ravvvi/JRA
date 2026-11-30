@@ -20,14 +20,12 @@ export default function CheckoutModal({
 }: CheckoutModalProps) {
   const [step, setStep] = useState<"form" | "qris">("form");
 
-  // Data Akun JRA
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [shirtSize, setShirtSize] = useState("M (Dewasa)");
 
-  // Data Invoice
   const [memberId, setMemberId] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,11 +49,9 @@ export default function CheckoutModal({
         });
       }
     } catch {
-      // Abaikan jika browser memblokir notifikasi
     }
   };
 
-  // save registration to supabase database
   const handleProceedToQris = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
