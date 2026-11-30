@@ -6,7 +6,6 @@ import {
   PROGRAM_PACKAGES,
   ProgramPackage,
 } from "../../data/trialPackages";
-import { saveNewMember } from "../../data/memberStore";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -31,6 +30,7 @@ export default function CheckoutModal({
   // Data Invoice
   const [memberId, setMemberId] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -55,33 +55,50 @@ export default function CheckoutModal({
     }
   };
 
-  const handleProceedToQris = (e: React.FormEvent) => {
+  // save registration to supabase database
+  const handleProceedToQris = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
 
     const randomId = Math.floor(1000 + Math.random() * 9000);
     const newMemberId = `JRA-2026-${randomId}`;
     const newInvoice = `INV-JRA-${Date.now().toString().slice(-6)}`;
 
-    setMemberId(newMemberId);
-    setInvoiceNumber(newInvoice);
+    try {
+      const res = await fetch("/api/members", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          memberId: newMemberId,
+          invoiceNumber: newInvoice,
+          fullName,
+          email,
+          password,
+          whatsapp,
+          shirtSize,
+          packageTitle: activePackage.title,
+          amount: "Rp 100.000",
+        }),
+      });
 
-    saveNewMember({
-      memberId: newMemberId,
-      invoiceNumber: newInvoice,
-      fullName,
-      email,
-      password,
-      whatsapp,
-      shirtSize,
-      packageTitle: activePackage.title,
-      amount: "Rp 100.000",
-      status: "PENDING",
-      notified: false,
-      registeredAt: new Date().toLocaleString("id-ID"),
-    });
+      const result = await res.json();
 
-    triggerDeviceNotification(newMemberId);
-    setStep("qris");
+      if (!res.ok || !result.ok) {
+        alert(
+          "Gagal menyimpan ke Supabase: " + (result.error || res.statusText)
+        );
+        return;
+      }
+
+      setMemberId(newMemberId);
+      setInvoiceNumber(newInvoice);
+      triggerDeviceNotification(newMemberId);
+      setStep("qris");
+    } catch (err) {
+      alert("Gagal menghubungi server API: " + String(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleConfirmAndOpenWa = () => {
@@ -149,7 +166,11 @@ export default function CheckoutModal({
         {step === "form" ? (
           <form onSubmit={handleProceedToQris} className="p-6 space-y-4">
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900 leading-relaxed">
-              <strong>Info Pertemuan & Notifikasi:</strong> Pembagian <strong>Kaos + ID Card Member</strong> dan sesi pertemuan perdana dilaksanakan pada <strong>hari Minggu berikutnya</strong> di lokasi cafe yang akan diinfokan langsung ke nomor HP/WhatsApp Anda.
+              <strong>Info Pertemuan & Notifikasi:</strong> Pembagian{" "}
+              <strong>Kaos + ID Card Member</strong> dan sesi pertemuan perdana
+              dilaksanakan pada <strong>hari Minggu berikutnya</strong> di
+              lokasi cafe yang akan diinfokan langsung ke nomor HP/WhatsApp
+              Anda.
             </div>
 
             <div>
@@ -240,9 +261,10 @@ export default function CheckoutModal({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer"
+                disabled={isSubmitting}
+                className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-sm font-semibold cursor-pointer"
               >
-                Lanjut ke Pembayaran QRIS →
+                {isSubmitting ? "Menyimpan..." : "Lanjut ke Pembayaran QRIS →"}
               </button>
             </div>
           </form>
@@ -271,12 +293,19 @@ export default function CheckoutModal({
 
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-left text-xs text-amber-950 space-y-1">
               <p className="font-bold">Langkah Konfirmasi & Notifikasi HP:</p>
-              <p>1. Scan QRIS di atas & bayar sebesar <strong>Rp 100.000</strong>.</p>
               <p>
-                2. Klik tombol di bawah untuk <strong>mengirim bukti bayar ke WhatsApp CS</strong>.
+                1. Scan QRIS di atas & bayar sebesar <strong>Rp 100.000</strong>.
               </p>
               <p>
-                3. Setelah diverifikasi, admin akan mengirimkan <strong>notifikasi konfirmasi & lokasi cafe hari Minggu berikutnya</strong> langsung ke HP Anda.
+                2. Klik tombol di bawah untuk{" "}
+                <strong>mengirim bukti bayar ke WhatsApp CS</strong>.
+              </p>
+              <p>
+                3. Setelah diverifikasi, admin akan mengirimkan{" "}
+                <strong>
+                  notifikasi konfirmasi & lokasi cafe hari Minggu berikutnya
+                </strong>{" "}
+                langsung ke HP Anda.
               </p>
             </div>
 

@@ -88,12 +88,6 @@ export default function HomePage() {
               >
                 Pilih Paket & Daftar Sekarang →
               </Link>
-              <Link
-                href="/absensi"
-                className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-sm transition-all"
-              >
-                Sudah Member? Absensi Cafe
-              </Link>
             </div>
 
             {/* key highlights */}
@@ -494,12 +488,6 @@ export default function HomePage() {
               className="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition-colors"
             >
               Daftar Sekarang →
-            </Link>
-            <Link
-              href="/absensi"
-              className="px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition-colors"
-            >
-              Portal Absensi
             </Link>
           </div>
         </div>
