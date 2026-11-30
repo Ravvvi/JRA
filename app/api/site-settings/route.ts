@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS = {
       description: "Integrasi Wi-Fi, dashboard kontrol HP, dan sistem otomatis.",
     },
   ],
+  galleryImages: [],
 };
 
 export async function GET() {
@@ -58,6 +59,9 @@ export async function GET() {
         nextMeetSchedule: data.next_meet_schedule,
         nextMeetCategories: data.next_meet_categories || [],
         packages: data.packages || [],
+        galleryImages: Array.isArray(data.gallery_images)
+          ? data.gallery_images.slice(0, 5)
+          : [],
       },
     });
   } catch {
@@ -76,6 +80,9 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
+    const cleanGallery = Array.isArray(body.galleryImages)
+      ? body.galleryImages.slice(0, 5)
+      : [];
 
     const { error } = await supabase
       .from("jra_site_settings")
@@ -88,6 +95,7 @@ export async function PUT(req: Request) {
           ? body.nextMeetCategories
           : [],
         packages: Array.isArray(body.packages) ? body.packages : [],
+        gallery_images: cleanGallery,
         updated_at: new Date().toISOString(),
       });
 

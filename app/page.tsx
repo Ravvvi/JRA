@@ -1,10 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import MiniGallerySlider from "../components/trial-class/MiniGallerySlider";
 
-// curriculum cards data
+interface PackageItem {
+  id: string;
+  title: string;
+  status: "READY" | "COMING_SOON";
+  description: string;
+}
+
+interface SiteSettingsData {
+  priceLabel: string;
+  priceAmount: number;
+  nextMeetSchedule: string;
+  nextMeetCategories: string[];
+  packages: PackageItem[];
+}
+
 const LEARNING_MODULES = [
   {
     tag: "Modul 01",
@@ -32,38 +47,99 @@ const LEARNING_MODULES = [
   },
 ];
 
-// faq items data
-const FAQ_ITEMS = [
-  {
-    q: "Apa saja yang didapat dari biaya registrasi awal Rp 100.000?",
-    a: "Anda mendapatkan akun resmi member Java Robotic Academy (untuk absensi di cafe), Kaos resmi JRA sesuai ukuran yang dipilih, serta ID Card Member. Starter kit ini dibagikan saat pertemuan perdana hari Minggu di cafe.",
-  },
-  {
-    q: "Kapan dan di mana pertemuan kelas komunitas diadakan?",
-    a: "Pertemuan rutin diadakan setiap hari Minggu di cafe partner yang telah ditentukan. Setelah Anda melakukan pembayaran QRIS Rp 100.000 dan konfirmasi ke WhatsApp CS, admin akan mengirimkan notifikasi lokasi cafe dan jam kumpul ke nomor HP Anda.",
-  },
-  {
-    q: "Apa bedanya Komunitas Basic (Rp 50.000) dan Komunitas Premium (Rp 500.000)?",
-    a: "Keduanya sudah termasuk 1 minuman cafe setiap pertemuan hari Minggu. Pada paket Basic (Rp 50.000 / pertemuan), 1 robot digunakan bersama untuk 1 kelompok di lokasi. Pada paket Premium (Rp 500.000 / pertemuan), setiap peserta mendapatkan 1 orang 1 robot dan robotnya diberikan langsung sehingga bisa dibawa pulang.",
-  },
-  {
-    q: "Bagaimana cara kerja absensi saat datang ke cafe?",
-    a: "Saat tiba di lokasi cafe, buka halaman Absensi Cafe di website ini (atau scan QR meja JRA), login menggunakan Email/ID Member dan Password yang sudah diaktifkan admin, lalu pilih paket pertemuan hari itu.",
-  },
-];
+const DEFAULT_SETTINGS: SiteSettingsData = {
+  priceLabel: "Rp 100.000",
+  priceAmount: 100000,
+  nextMeetSchedule: "Minggu, Pukul 13.00 - 15.00 WIB - Cafe Partner Bandung",
+  nextMeetCategories: [
+    "Basic Electronics & Sensor",
+    "Mikrokontroler ESP32 / Arduino",
+    "Logika Pemrograman Robot",
+  ],
+  packages: [
+    {
+      id: "basic",
+      title: "Komunitas Basic",
+      status: "READY",
+      description: "Belajar kolaboratif berkelompok setiap hari Minggu di cafe.",
+    },
+    {
+      id: "premium",
+      title: "Komunitas Premium",
+      status: "READY",
+      description:
+        "Biaya Rp 500.000 / pertemuan — setiap peserta mendapat 1 robot sendiri yang diberikan langsung untuk dibawa pulang.",
+    },
+    {
+      id: "iot-advanced",
+      title: "Private Course",
+      status: "COMING_SOON",
+      description:
+        "Pendampingan eksklusif satu siswa satu coach langsung di rumah Anda. Segera hadir!",
+    },
+  ],
+};
 
 export default function HomePage() {
-  // active faq index
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [settings, setSettings] = useState<SiteSettingsData>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch("/api/site-settings", { cache: "no-store" });
+        const data = await res.json();
+        if (data.ok && data.settings) {
+          setSettings({
+            priceLabel: data.settings.priceLabel || DEFAULT_SETTINGS.priceLabel,
+            priceAmount: data.settings.priceAmount || DEFAULT_SETTINGS.priceAmount,
+            nextMeetSchedule:
+              data.settings.nextMeetSchedule || DEFAULT_SETTINGS.nextMeetSchedule,
+            nextMeetCategories:
+              Array.isArray(data.settings.nextMeetCategories) &&
+              data.settings.nextMeetCategories.length > 0
+                ? data.settings.nextMeetCategories
+                : DEFAULT_SETTINGS.nextMeetCategories,
+            packages:
+              Array.isArray(data.settings.packages) &&
+              data.settings.packages.length > 0
+                ? data.settings.packages
+                : DEFAULT_SETTINGS.packages,
+          });
+        }
+      } catch {
+        setSettings(DEFAULT_SETTINGS);
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const basicPkg = settings.packages[0] || DEFAULT_SETTINGS.packages[0];
+  const premiumPkg = settings.packages[1] || DEFAULT_SETTINGS.packages[1];
+  const thirdPkg = settings.packages[2] || DEFAULT_SETTINGS.packages[2];
+  const isThirdReady = thirdPkg.status === "READY";
+
+  const faqItems = [
+    {
+      q: `Apa saja yang didapat dari biaya registrasi awal ${settings.priceLabel}?`,
+      a: "Anda mendapatkan akun resmi member Java Robotic Academy, Kaos resmi JRA sesuai ukuran yang dipilih, serta ID Card Member. Starter kit ini dibagikan saat pertemuan perdana hari Minggu di cafe.",
+    },
+    {
+      q: "Kapan dan di mana pertemuan kelas komunitas diadakan?",
+      a: `Pertemuan rutin diadakan pada jadwal ${settings.nextMeetSchedule}. Setelah Anda melakukan pembayaran QRIS ${settings.priceLabel} dan konfirmasi ke WhatsApp CS, informasi lokasi cafe dan jam kumpul akan dikirimkan langsung ke nomor HP Anda.`,
+    },
+    {
+      q: "Apa bedanya Komunitas Basic (Rp 50.000) dan Komunitas Premium (Rp 500.000)?",
+      a: "Keduanya sudah termasuk 1 minuman cafe setiap pertemuan hari Minggu. Pada paket Basic (Rp 50.000 / pertemuan), 1 robot digunakan bersama untuk 1 kelompok di lokasi. Pada paket Premium (Rp 500.000 / pertemuan), setiap peserta mendapatkan 1 orang 1 robot dan robotnya diberikan langsung sehingga bisa dibawa pulang.",
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       <Navbar />
 
-      {/* hero section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white border-b border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* left column */}
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
@@ -90,11 +166,10 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* key highlights */}
             <div className="pt-4 grid grid-cols-3 gap-4 border-t border-slate-200/80 max-w-lg">
               <div>
                 <span className="text-xl font-extrabold text-slate-900 block">
-                  Rp 100.000
+                  {settings.priceLabel}
                 </span>
                 <span className="text-xs text-slate-500">
                   Reg. Awal + Kaos & ID Card
@@ -102,10 +177,10 @@ export default function HomePage() {
               </div>
               <div>
                 <span className="text-xl font-extrabold text-slate-900 block">
-                  Setiap Minggu
+                  13.00 - 15.00
                 </span>
                 <span className="text-xs text-slate-500">
-                  Meetup Offline Cafe
+                  Meetup Offline Minggu
                 </span>
               </div>
               <div>
@@ -119,7 +194,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* right column starter kit preview */}
           <div className="lg:col-span-5">
             <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/50 p-6 sm:p-7 space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -132,13 +206,14 @@ export default function HomePage() {
                   </h2>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                  Rp 100.000
+                  {settings.priceLabel}
                 </span>
               </div>
 
               <div className="space-y-3 text-sm">
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
+                    01
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
@@ -152,26 +227,28 @@ export default function HomePage() {
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
+                    02
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
-                      ID Card & Akun Absensi QR Cafe
+                      ID Card & Akun Member Resmi
                     </span>
                     <span className="text-xs text-slate-500">
-                      Digunakan untuk check-in saat sesi offline
+                      Dibagikan langsung saat pertemuan perdana
                     </span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
+                    03
                   </div>
                   <div>
                     <span className="font-bold text-blue-950 block text-xs sm:text-sm">
-                      Pertemuan Perdana Hari Minggu
+                      Jadwal Pertemuan Berikutnya
                     </span>
                     <span className="text-xs text-blue-800">
-                      Lokasi cafe diinfokan langsung ke WhatsApp Anda
+                      {settings.nextMeetSchedule}
                     </span>
                   </div>
                 </div>
@@ -188,7 +265,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* program cards section */}
+      <MiniGallerySlider />
+
       <section id="program" className="py-16 lg:py-20 px-4 sm:px-6 bg-slate-50/60">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -199,22 +277,28 @@ export default function HomePage() {
               Pilih Suasana Belajar yang Paling Cocok
             </h2>
             <p className="text-sm text-slate-600 mt-2">
-              Semua jalur diawali dengan registrasi member Rp 100.000 (include Kaos JRA + ID Card).
+              Semua jalur diawali dengan registrasi member {settings.priceLabel} (include Kaos JRA + ID Card).
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* basic card */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between hover:shadow-md transition-shadow">
               <div>
-                <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold mb-4">
-                  Komunitas Cafe
-                </span>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                    Komunitas Cafe
+                  </span>
+                  {basicPkg.status === "COMING_SOON" && (
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wide">
+                      Coming Soon
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-xl font-extrabold text-slate-900">
-                  Komunitas Basic
+                  {basicPkg.title}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Belajar kolaboratif berkelompok setiap hari Minggu di cafe.
+                  {basicPkg.description}
                 </p>
 
                 <div className="my-5 py-4 border-y border-slate-100">
@@ -240,21 +324,27 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* premium card */}
             <div className="bg-white rounded-2xl border-2 border-blue-600 p-6 flex flex-col justify-between shadow-lg shadow-blue-900/5 relative">
               <span className="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
                 Paling Favorit
               </span>
 
               <div>
-                <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold mb-4">
-                  1 Orang 1 Robot (Dibawa Pulang)
-                </span>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
+                    1 Orang 1 Robot (Dibawa Pulang)
+                  </span>
+                  {premiumPkg.status === "COMING_SOON" && (
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wide">
+                      Coming Soon
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-xl font-extrabold text-slate-900">
-                  Komunitas Premium
+                  {premiumPkg.title}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Biaya Rp 500.000 / pertemuan — setiap peserta mendapat 1 robot sendiri yang diberikan langsung untuk dibawa pulang.
+                  {premiumPkg.description}
                 </p>
 
                 <div className="my-5 py-4 border-y border-slate-100">
@@ -267,7 +357,9 @@ export default function HomePage() {
                 <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
                   <li>✓ Pertemuan rutin hari Minggu di Cafe</li>
                   <li>✓ Free 1 Minuman Cafe tiap sesi</li>
-                  <li>✓ <strong>1 Orang 1 Robot (Diberikan & Dibawa Pulang)</strong></li>
+                  <li>
+                    ✓ <strong>1 Orang 1 Robot (Diberikan & Dibawa Pulang)</strong>
+                  </li>
                   <li>✓ Praktik merakit & coding mandiri bersama mentor</li>
                 </ul>
               </div>
@@ -280,59 +372,79 @@ export default function HomePage() {
               </Link>
             </div>
 
-            {/* private card (coming soon) */}
-            <div className="bg-slate-50/80 rounded-2xl border border-slate-200 p-6 flex flex-col justify-between relative opacity-90">
+            <div
+              className={`rounded-2xl border p-6 flex flex-col justify-between relative ${
+                isThirdReady
+                  ? "bg-white border-slate-200 hover:shadow-md transition-shadow"
+                  : "bg-slate-50/80 border-slate-200 opacity-90"
+              }`}
+            >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
-                  <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-600 text-xs font-bold">
-                    1-on-1 Ke Rumah
+                  <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-700 text-xs font-bold">
+                    Program Lanjutan
                   </span>
-                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
-                    Coming Soon
-                  </span>
+                  {!isThirdReady && (
+                    <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
+                      Coming Soon
+                    </span>
+                  )}
                 </div>
 
                 <h3 className="text-xl font-extrabold text-slate-800">
-                  Private Course
+                  {thirdPkg.title}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Pendampingan eksklusif satu siswa satu coach langsung di rumah Anda. Segera hadir!
+                  {thirdPkg.description}
                 </p>
 
                 <div className="my-5 py-4 border-y border-slate-200/70">
-                  <span className="text-xl font-extrabold text-slate-500">
-                    Coming Soon
+                  <span
+                    className={`text-xl font-extrabold ${
+                      isThirdReady ? "text-emerald-700" : "text-slate-500"
+                    }`}
+                  >
+                    {isThirdReady ? "Pendaftaran Dibuka" : "Coming Soon"}
                   </span>
                   <span className="text-xs text-slate-400 block mt-0.5">
-                    Pendaftaran belum dibuka
+                    {isThirdReady
+                      ? "Tersedia untuk member terdaftar"
+                      : "Pendaftaran belum dibuka"}
                   </span>
-
                 </div>
-                
-                <ul className="space-y-2.5 text-xs text-slate-500 mb-6">
-                  <li>• Coach datang langsung ke rumah siswa</li>
-                  <li>• Jadwal & hari belajar fleksibel</li>
-                  <li>• Kit pembelajaran dibawa oleh coach</li>
-                  <li>• Laporan perkembangan personal tiap sesi</li>
+
+                <ul className="space-y-2.5 text-xs text-slate-600 mb-6">
+                  <li>• Pendampingan intensif bersama mentor JRA</li>
+                  <li>• Jadwal & materi terstruktur</li>
+                  <li>• Kit pembelajaran praktik disiapkan</li>
+                  <li>• Evaluasi proyek langsung tiap sesi</li>
                 </ul>
               </div>
 
-              <button
-                type="button"
-                disabled
-                className="block w-full text-center py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs cursor-not-allowed"
-              >
-                Segera Hadir (Coming Soon)
-              </button>
+              {isThirdReady ? (
+                <Link
+                  href="/trial-class"
+                  className="block w-full text-center py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors"
+                >
+                  Daftar Program Ini →
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="block w-full text-center py-3 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs cursor-not-allowed"
+                >
+                  Segera Hadir (Coming Soon)
+                </button>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* curriculum section */}
       <section id="kurikulum" className="py-16 lg:py-20 px-4 sm:px-6 bg-white border-t border-slate-200/70">
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
             <div>
               <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
                 Kurikulum Berbasis Praktik
@@ -344,6 +456,24 @@ export default function HomePage() {
             <p className="text-sm text-slate-600 max-w-md">
               Materi disesuaikan dengan kemampuan masing-masing siswa tanpa harus hafal teori rumit di awal.
             </p>
+          </div>
+
+          <div className="mb-10 p-5 rounded-2xl bg-blue-50/60 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 block">
+                Topik Materi Next Meet ({settings.nextMeetSchedule})
+              </span>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {settings.nextMeetCategories.map((cat, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-full bg-white border border-blue-200 text-blue-900 text-xs font-bold"
+                  >
+                    {cat}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -372,7 +502,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* registration steps section */}
       <section id="alur-daftar" className="py-16 lg:py-20 px-4 sm:px-6 bg-slate-50/70 border-t border-slate-200/70">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -394,17 +523,17 @@ export default function HomePage() {
               {
                 step: "02",
                 title: "Scan QRIS & Kirim Bukti",
-                desc: "Bayar registrasi awal Rp 100.000 via QRIS resmi JRA lalu kirim bukti ke WA CS.",
+                desc: `Bayar registrasi awal ${settings.priceLabel} via QRIS resmi JRA lalu kirim bukti ke WA CS.`,
               },
               {
                 step: "03",
                 title: "Terima Notifikasi HP",
-                desc: "Admin mengaktifkan akun Anda dan mengirim info lokasi cafe hari Minggu ke HP Anda.",
+                desc: "Akun member Anda diaktifkan dan info lokasi cafe hari Minggu dikirimkan langsung ke HP Anda.",
               },
               {
                 step: "04",
-                title: "Hadir Minggu & Absensi",
-                desc: "Ambil Kaos + ID Card di lokasi cafe dan lakukan check-in lewat halaman Absensi.",
+                title: "Hadir Minggu & Praktik",
+                desc: "Ambil Kaos + ID Card di lokasi cafe dan mulai sesi belajar merakit robot bersama mentor.",
               },
             ].map((item) => (
               <div
@@ -426,7 +555,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* faq section */}
       <section id="faq" className="py-16 lg:py-20 px-4 sm:px-6 bg-white border-t border-slate-200/70">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
@@ -439,7 +567,7 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-3">
-            {FAQ_ITEMS.map((item, idx) => {
+            {faqItems.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
                 <div
@@ -468,7 +596,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* bottom cta banner */}
       <section className="px-4 sm:px-6 pb-16">
         <div className="max-w-6xl mx-auto rounded-3xl bg-slate-900 text-white p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center md:text-left">
@@ -490,7 +617,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* footer */}
       <footer className="mt-auto border-t border-slate-200 bg-slate-50 py-8 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-semibold text-slate-700">
@@ -499,12 +625,6 @@ export default function HomePage() {
           <div className="flex items-center gap-5">
             <Link href="/trial-class" className="hover:text-slate-900">
               Pendaftaran
-            </Link>
-            <Link href="/absensi" className="hover:text-slate-900">
-              Absensi Cafe
-            </Link>
-            <Link href="/admin" className="hover:text-slate-900">
-              Admin Verifikasi
             </Link>
           </div>
         </div>

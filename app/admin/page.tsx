@@ -11,6 +11,12 @@ interface PackageItem {
   description: string;
 }
 
+interface GallerySlideItem {
+  id: string;
+  imageUrl: string;
+  caption: string;
+}
+
 export default function AdminPage() {
   const [authStatus, setAuthStatus] = useState<"checking" | "guest" | "admin">("checking");
   const [usernameInput, setUsernameInput] = useState("");
@@ -30,6 +36,8 @@ export default function AdminPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [newCategoryInput, setNewCategoryInput] = useState("");
   const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [galleryImages, setGalleryImages] = useState<GallerySlideItem[]>([]);
+  const [newSlideCaption, setNewSlideCaption] = useState("");
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
 
@@ -74,6 +82,7 @@ export default function AdminPage() {
         setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
         setCategories(settingsData.settings.nextMeetCategories || []);
         setPackages(settingsData.settings.packages || []);
+        setGalleryImages((settingsData.settings.galleryImages || []).slice(0, 5));
       }
     } catch (err) {
       console.error("Gagal memuat data dari Supabase:", err);
@@ -126,6 +135,81 @@ export default function AdminPage() {
     setAuthStatus("guest");
   };
 
+  const compressImageFile = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxWidth = 960;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas tidak tersedia"));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = reject;
+        img.src = String(reader.result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleUploadNewSlide = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (galleryImages.length >= 5) return;
+
+    try {
+      const compressedDataUrl = await compressImageFile(file);
+      const newSlide: GallerySlideItem = {
+        id: "slide-" + Date.now(),
+        imageUrl: compressedDataUrl,
+        caption: newSlideCaption.trim(),
+      };
+      setGalleryImages([...galleryImages, newSlide].slice(0, 5));
+      setNewSlideCaption("");
+    } catch {
+      setSaveMessage("Gagal memproses file gambar.");
+    }
+  };
+
+  const handleReplaceSlideImage = async (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      const compressedDataUrl = await compressImageFile(file);
+      const updated = [...galleryImages];
+      updated[index] = { ...updated[index], imageUrl: compressedDataUrl };
+      setGalleryImages(updated);
+    } catch {
+      setSaveMessage("Gagal mengganti gambar.");
+    }
+  };
+
+  const handleSlideCaptionChange = (index: number, caption: string) => {
+    const updated = [...galleryImages];
+    updated[index] = { ...updated[index], caption };
+    setGalleryImages(updated);
+  };
+
+  const handleRemoveSlide = (index: number) => {
+    setGalleryImages(galleryImages.filter((_, idx) => idx !== index));
+  };
+
   const handleAddCategory = () => {
     const trimmed = newCategoryInput.trim();
     if (!trimmed) return;
@@ -161,6 +245,7 @@ export default function AdminPage() {
           nextMeetSchedule,
           nextMeetCategories: categories,
           packages,
+          galleryImages: galleryImages.slice(0, 5),
         }),
       });
 
@@ -171,7 +256,7 @@ export default function AdminPage() {
 
       const data = await res.json();
       if (data.ok) {
-        setSaveMessage("Pengaturan berhasil disimpan ke database.");
+        setSaveMessage("Pengaturan & galeri foto berhasil disimpan ke database.");
       } else {
         setSaveMessage("Gagal menyimpan pengaturan.");
       }
@@ -321,7 +406,7 @@ export default function AdminPage() {
               Admin Panel — Manajemen Kelas & Member
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Atur harga, jadwal, materi pertemuan berikutnya, status program, serta verifikasi member.
+              Atur harga, jadwal, materi pertemuan berikutnya, foto slider, status program, serta verifikasi member.
             </p>
           </div>
 
@@ -346,10 +431,10 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                Pengaturan Harga, Jadwal & Status Program
+                Pengaturan Harga, Jadwal, Galeri Slider & Status Program
               </h2>
               <p className="text-xs text-slate-500">
-                Perubahan yang disimpan di sini akan langsung memperbarui tampilan halaman utama dan pendaftaran.
+                Klik Simpan Pengaturan setelah menambah/mengubah foto atau materi.
               </p>
             </div>
             <button
@@ -367,6 +452,88 @@ export default function AdminPage() {
               {saveMessage}
             </div>
           )}
+
+          <div className="space-y-3 border-b border-slate-100 pb-6">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700">
+                Foto Slider Bergerak Halaman Utama ({galleryImages.length} / 5 Foto)
+              </label>
+              <span className="text-[11px] font-semibold text-slate-400">
+                Maksimal 5 foto
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {galleryImages.map((slide, idx) => (
+                <div
+                  key={slide.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-2 flex flex-col justify-between"
+                >
+                  <div className="relative h-24 rounded-xl overflow-hidden bg-slate-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={slide.imageUrl}
+                      alt={`Slide ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-bold">
+                      #{idx + 1}
+                    </span>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={slide.caption}
+                    onChange={(e) =>
+                      handleSlideCaptionChange(idx, e.target.value)
+                    }
+                    placeholder="Keterangan singkat..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+
+                  <div className="flex items-center gap-1.5">
+                    <label className="flex-1 text-center py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
+                      Ganti Foto
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleReplaceSlideImage(idx, e)}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSlide(idx)}
+                      className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {galleryImages.length < 5 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  value={newSlideCaption}
+                  onChange={(e) => setNewSlideCaption(e.target.value)}
+                  placeholder="Keterangan foto baru (opsional)..."
+                  className="w-full sm:w-72 rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                />
+                <label className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                  + Pilih & Tambah Foto ({5 - galleryImages.length} slot tersisa)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadNewSlide}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
