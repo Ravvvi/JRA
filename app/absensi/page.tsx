@@ -1,17 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 export default function AbsensiPage() {
   const [memberId, setMemberId] = useState("");
   const [fullName, setFullName] = useState("");
-  const [sessionDate, setSessionDate] = useState(
-    () => new Date().toISOString().split("T")[0]
-  );
+  const [sessionDate, setSessionDate] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState("");
   const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    const todayWib = new Date().toLocaleDateString("en-CA", {
+      timeZone: "Asia/Jakarta",
+    });
+    setSessionDate(todayWib);
+  }, []);
 
   const handleAbsensiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
