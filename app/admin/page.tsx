@@ -39,9 +39,7 @@ export default function AdminPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [absensiRecords, setAbsensiRecords] = useState<AbsensiRecord[]>([]);
-  const [selectedAbsensiDate, setSelectedAbsensiDate] = useState(
-    () => new Date().toISOString().split("T")[0]
-  );
+  const [selectedAbsensiDate, setSelectedAbsensiDate] = useState("");
   const [isLoadingAbsensi, setIsLoadingAbsensi] = useState(false);
 
   const [logoUrl, setLogoUrl] = useState("");
@@ -57,6 +55,13 @@ export default function AdminPage() {
   const [newSlideCaption, setNewSlideCaption] = useState("");
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    const todayWib = new Date().toLocaleDateString("en-CA", {
+      timeZone: "Asia/Jakarta",
+    });
+    setSelectedAbsensiDate(todayWib);
+  }, []);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -75,6 +80,7 @@ export default function AdminPage() {
   }, []);
 
   const loadAbsensi = useCallback(async (targetDate: string) => {
+    if (!targetDate) return;
     setIsLoadingAbsensi(true);
     try {
       const res = await fetch(`/api/absensi?date=${targetDate}`, {
@@ -135,7 +141,7 @@ export default function AdminPage() {
   }, [authStatus, refreshData]);
 
   useEffect(() => {
-    if (authStatus === "admin") {
+    if (authStatus === "admin" && selectedAbsensiDate) {
       loadAbsensi(selectedAbsensiDate);
     }
   }, [authStatus, selectedAbsensiDate, loadAbsensi]);
