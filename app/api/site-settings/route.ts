@@ -8,6 +8,7 @@ const supabase = createClient(
 );
 
 const DEFAULT_SETTINGS = {
+  logoUrl: "",
   priceLabel: "Rp 100.000",
   priceAmount: 100000,
   nextMeetSchedule: "Minggu, Pukul 13.00 - 15.00 WIB - Cafe Partner Bandung",
@@ -54,6 +55,7 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       settings: {
+        logoUrl: data.logo_url || "",
         priceLabel: data.price_label,
         priceAmount: data.price_amount,
         nextMeetSchedule: data.next_meet_schedule,
@@ -88,6 +90,7 @@ export async function PUT(req: Request) {
       .from("jra_site_settings")
       .upsert({
         id: "main",
+        logo_url: String(body.logoUrl || ""),
         price_label: String(body.priceLabel || "Rp 100.000"),
         price_amount: Number(body.priceAmount || 100000),
         next_meet_schedule: String(body.nextMeetSchedule || ""),

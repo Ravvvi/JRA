@@ -19,20 +19,14 @@ export async function POST(req: Request) {
     const body = await req.json();
     const username = String(body.username || "").trim();
     const password = String(body.password || "");
-    const accessCode = String(body.accessCode || "").trim();
 
     const validUser = process.env.ADMIN_USERNAME || "adminjra";
     const validPass = process.env.ADMIN_PASSWORD || "JraBandung2026!";
-    const validCode = process.env.ADMIN_ACCESS_CODE || "202688";
     const sessionSecret = process.env.ADMIN_SESSION_SECRET || "jra-secret-fallback";
 
-    if (
-      username !== validUser ||
-      password !== validPass ||
-      accessCode !== validCode
-    ) {
+    if (username !== validUser || password !== validPass) {
       return NextResponse.json(
-        { ok: false, error: "Username, Password, atau Kode Akses Admin salah." },
+        { ok: false, error: "Username atau Password Admin salah." },
         { status: 401 }
       );
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { JraMemberRecord } from "../../data/memberStore";
 
@@ -17,17 +17,34 @@ interface GallerySlideItem {
   caption: string;
 }
 
+interface AbsensiRecord {
+  id: string;
+  member_id: string;
+  full_name: string;
+  session_date: string;
+  status: string;
+  notes?: string;
+  created_at: string;
+}
+
 export default function AdminPage() {
   const [authStatus, setAuthStatus] = useState<"checking" | "guest" | "admin">("checking");
   const [usernameInput, setUsernameInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
-  const [accessCodeInput, setAccessCodeInput] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [members, setMembers] = useState<JraMemberRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [absensiRecords, setAbsensiRecords] = useState<AbsensiRecord[]>([]);
+  const [selectedAbsensiDate, setSelectedAbsensiDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
+  const [isLoadingAbsensi, setIsLoadingAbsensi] = useState(false);
+
+  const [logoUrl, setLogoUrl] = useState("");
   const [priceLabel, setPriceLabel] = useState("Rp 100.000");
   const [priceAmount, setPriceAmount] = useState(100000);
   const [nextMeetSchedule, setNextMeetSchedule] = useState(
@@ -57,7 +74,26 @@ export default function AdminPage() {
     checkSession();
   }, []);
 
-  const refreshData = async () => {
+  const loadAbsensi = useCallback(async (targetDate: string) => {
+    setIsLoadingAbsensi(true);
+    try {
+      const res = await fetch(`/api/absensi?date=${targetDate}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.records)) {
+        setAbsensiRecords(data.records);
+      } else {
+        setAbsensiRecords([]);
+      }
+    } catch (err) {
+      console.error("Gagal memuat data absensi:", err);
+    } finally {
+      setIsLoadingAbsensi(false);
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
     setIsLoading(true);
     try {
       const [membersRes, settingsRes] = await Promise.all([
@@ -77,6 +113,7 @@ export default function AdminPage() {
 
       const settingsData = await settingsRes.json();
       if (settingsData.ok && settingsData.settings) {
+        setLogoUrl(settingsData.settings.logoUrl || "");
         setPriceLabel(settingsData.settings.priceLabel);
         setPriceAmount(settingsData.settings.priceAmount);
         setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
@@ -89,13 +126,19 @@ export default function AdminPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (authStatus === "admin") {
       refreshData();
     }
-  }, [authStatus]);
+  }, [authStatus, refreshData]);
+
+  useEffect(() => {
+    if (authStatus === "admin") {
+      loadAbsensi(selectedAbsensiDate);
+    }
+  }, [authStatus, selectedAbsensiDate, loadAbsensi]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,18 +152,16 @@ export default function AdminPage() {
         body: JSON.stringify({
           username: usernameInput,
           password: passwordInput,
-          accessCode: accessCodeInput,
         }),
       });
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        setLoginError(data.error || "Username, password, atau kode akses salah.");
+        setLoginError(data.error || "Username atau password admin salah.");
         return;
       }
 
       setPasswordInput("");
-      setAccessCodeInput("");
       setAuthStatus("admin");
     } catch {
       setLoginError("Gagal terhubung ke server autentikasi.");
@@ -132,7 +173,61 @@ export default function AdminPage() {
   const handleLogout = async () => {
     await fetch("/api/admin-auth", { method: "DELETE" });
     setMembers([]);
+    setAbsensiRecords([]);
     setAuthStatus("guest");
+  };
+
+  const formatRupiahDisplay = (amount: number) => {
+    if (!amount) return "Rp 0";
+    return "Rp " + new Intl.NumberFormat("id-ID").format(amount);
+  };
+
+  const handlePriceAmountChange = (rawValue: string) => {
+    const digitsOnly = rawValue.replace(/\D/g, "");
+    const numericValue = digitsOnly ? Number(digitsOnly) : 0;
+    setPriceAmount(numericValue);
+    setPriceLabel(formatRupiahDisplay(numericValue));
+  };
+
+  const compressLogoFile = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxWidth = 320;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas tidak tersedia"));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = reject;
+        img.src = String(reader.result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      const compressedLogo = await compressLogoFile(file);
+      setLogoUrl(compressedLogo);
+      setSaveMessage("Logo siap disimpan. Klik 'Simpan Pengaturan' untuk menerapkan ke website.");
+    } catch {
+      setSaveMessage("Gagal memproses file logo.");
+    }
   };
 
   const compressImageFile = (file: File): Promise<string> => {
@@ -240,6 +335,7 @@ export default function AdminPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          logoUrl,
           priceLabel,
           priceAmount,
           nextMeetSchedule,
@@ -256,7 +352,7 @@ export default function AdminPage() {
 
       const data = await res.json();
       if (data.ok) {
-        setSaveMessage("Pengaturan & galeri foto berhasil disimpan ke database.");
+        setSaveMessage("Pengaturan, logo & galeri foto berhasil disimpan ke database.");
       } else {
         setSaveMessage("Gagal menyimpan pengaturan.");
       }
@@ -328,7 +424,7 @@ export default function AdminPage() {
               Login Admin JRA
             </h1>
             <p className="text-xs text-slate-500">
-              Masukkan username, password, dan kode akses admin.
+              Masukkan username dan password admin.
             </p>
           </div>
 
@@ -358,30 +454,54 @@ export default function AdminPage() {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Password
               </label>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Kode Akses Admin
-              </label>
-              <input
-                type="password"
-                required
-                autoComplete="off"
-                placeholder="Masukkan kode akses"
-                value={accessCodeInput}
-                onChange={(e) => setAccessCodeInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-4 h-4"
+                    >
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-4 h-4"
+                    >
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -397,6 +517,13 @@ export default function AdminPage() {
     );
   }
 
+  const activeMembers = members.filter((m) => m.status === "ACTIVE");
+  const presentCount = activeMembers.filter((m) =>
+    absensiRecords.some(
+      (r) => r.member_id.toUpperCase() === m.memberId.toUpperCase()
+    )
+  ).length;
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 py-10 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -406,7 +533,7 @@ export default function AdminPage() {
               Admin Panel — Manajemen Kelas & Member
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Atur harga, jadwal, materi pertemuan berikutnya, foto slider, status program, serta verifikasi member.
+              Atur logo, harga, jadwal, materi pertemuan berikutnya, foto slider, status program, verifikasi member, serta rekap absensi.
             </p>
           </div>
 
@@ -431,10 +558,10 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                Pengaturan Harga, Jadwal, Galeri Slider & Status Program
+                Pengaturan Logo, Harga, Jadwal, Galeri Slider & Status Program
               </h2>
               <p className="text-xs text-slate-500">
-                Klik Simpan Pengaturan setelah menambah/mengubah foto atau materi.
+                Klik Simpan Pengaturan setelah menambah/mengubah logo, foto, atau materi.
               </p>
             </div>
             <button
@@ -452,6 +579,60 @@ export default function AdminPage() {
               {saveMessage}
             </div>
           )}
+
+          {/* Upload & Preview Logo Website */}
+          <div className="space-y-3 border-b border-slate-100 pb-6">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-slate-700">
+                Logo Website (Tampil di Sebelah Kiri "Java Robotic Academy")
+              </label>
+              <span className="text-[11px] font-semibold text-slate-400">
+                Disarankan PNG transparan / persegi
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50">
+                {logoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={logoUrl}
+                    alt="Preview Logo JRA"
+                    className="h-9 w-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5"
+                  />
+                ) : (
+                  <div className="h-9 w-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] font-bold text-slate-400">
+                    Logo
+                  </div>
+                )}
+                <span className="text-sm font-extrabold text-slate-900">
+                  Java Robotic <span className="text-blue-600">Academy</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                  {logoUrl ? "Ganti Logo Website" : "+ Upload Logo Website"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadLogo}
+                    className="hidden"
+                  />
+                </label>
+
+                {logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setLogoUrl("")}
+                    className="px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold cursor-pointer"
+                  >
+                    Hapus Logo
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
           <div className="space-y-3 border-b border-slate-100 pb-6">
             <div className="flex items-center justify-between">
@@ -554,10 +735,11 @@ export default function AdminPage() {
                 Nominal Angka (Rupiah)
               </label>
               <input
-                type="number"
-                value={priceAmount}
-                onChange={(e) => setPriceAmount(Number(e.target.value))}
-                placeholder="100000"
+                type="text"
+                inputMode="numeric"
+                value={formatRupiahDisplay(priceAmount)}
+                onChange={(e) => handlePriceAmountChange(e.target.value)}
+                placeholder="Rp 100.000"
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
               />
             </div>
@@ -674,7 +856,17 @@ export default function AdminPage() {
           </div>
         </section>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        {/* Tabel Verifikasi Member */}
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-slate-200">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Daftar Pendaftar & Verifikasi Member ({members.length})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              ACC pendaftar yang sudah membayar agar statusnya aktif dan bisa mengisi absensi.
+            </p>
+          </div>
+
           {isLoading ? (
             <div className="p-8 text-center text-xs text-slate-500">
               Memuat data member dari Supabase...
@@ -763,7 +955,110 @@ export default function AdminPage() {
               </table>
             </div>
           )}
-        </div>
+        </section>
+
+        {/* Tabel Rekap Absensi Cafe */}
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Rekap Absensi Pertemuan Cafe ({presentCount} / {activeMembers.length} Hadir)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Otomatis mencocokkan member aktif dengan data check-in dari halaman /absensi pada tanggal terpilih.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={selectedAbsensiDate}
+                onChange={(e) => setSelectedAbsensiDate(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-blue-600 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => loadAbsensi(selectedAbsensiDate)}
+                disabled={isLoadingAbsensi}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-bold cursor-pointer"
+              >
+                {isLoadingAbsensi ? "Memuat..." : "Refresh"}
+              </button>
+            </div>
+          </div>
+
+          {activeMembers.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500">
+              Belum ada member berstatus AKTIF. Klik "ACC & Kirim Notif" pada tabel member di atas terlebih dahulu.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <tr>
+                    <th className="px-5 py-3.5">ID Member</th>
+                    <th className="px-5 py-3.5">Nama Lengkap</th>
+                    <th className="px-5 py-3.5">Program</th>
+                    <th className="px-5 py-3.5">Waktu Check-in & Catatan</th>
+                    <th className="px-5 py-3.5">Status Kehadiran</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {activeMembers.map((m) => {
+                    const record = absensiRecords.find(
+                      (r) =>
+                        String(r.member_id || "").toUpperCase() ===
+                        m.memberId.toUpperCase()
+                    );
+                    return (
+                      <tr key={m.memberId} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3.5 font-mono font-bold text-slate-900">
+                          {m.memberId}
+                        </td>
+                        <td className="px-5 py-3.5 font-bold text-slate-900">
+                          {m.fullName}
+                        </td>
+                        <td className="px-5 py-3.5 text-slate-600">
+                          {m.packageTitle}
+                        </td>
+                        <td className="px-5 py-3.5 text-slate-500">
+                          {record ? (
+                            <>
+                              <span className="font-semibold text-slate-700">
+                                {new Date(record.created_at).toLocaleTimeString(
+                                  "id-ID",
+                                  {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  }
+                                )}{" "}
+                                WIB
+                              </span>
+                              {record.notes ? ` • ${record.notes}` : ""}
+                            </>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {record ? (
+                            <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] tracking-wide">
+                              HADIR DI CAFE
+                            </span>
+                          ) : (
+                            <span className="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 font-bold text-[10px] tracking-wide">
+                              BELUM / TIDAK HADIR
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );

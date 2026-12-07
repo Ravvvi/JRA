@@ -1,60 +1,81 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "../../../lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
-// verify member login and save attendance
-export async function POST(req: NextRequest) {
-  const { accountInput, passwordInput, sessionTier, sessionName, amount } =
-    await req.json();
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
-  const cleanInput = accountInput.trim().toLowerCase();
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const date = searchParams.get("date");
 
-  const { data: member } = await supabase
-    .from("members")
+  let query = supabase
+    .from("jra_absensi")
     .select("*")
-    .or(`email.eq.${cleanInput},member_id.ilike.${accountInput.trim()}`)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
 
-  if (!member) {
-    return NextResponse.json(
-      { ok: false, reason: "Akun tidak ditemukan. Silakan daftar terlebih dahulu." },
-      { status: 404 }
-    );
+  if (date) {
+    query = query.eq("session_date", date);
   }
 
-  if (member.password !== passwordInput) {
-    return NextResponse.json(
-      { ok: false, reason: "Password / PIN akun JRA salah." },
-      { status: 401 }
-    );
+  const { data, error } = await query;
+  if (error) {
+    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
 
-  if (member.status !== "ACTIVE") {
+  return NextResponse.json({ ok: true, records: data || [] });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const memberId = String(body.memberId || "").trim().toUpperCase();
+    const fullName = String(body.fullName || "").trim();
+    const sessionDate = String(body.sessionDate || "").trim();
+    const notes = String(body.notes || "").trim();
+
+    if (!memberId || !fullName || !sessionDate) {
+      return NextResponse.json(
+        { ok: false, error: "ID Member, Nama Lengkap, dan Tanggal wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const { data: existing } = await supabase
+      .from("jra_absensi")
+      .select("id")
+      .eq("member_id", memberId)
+      .eq("session_date", sessionDate)
+      .maybeSingle();
+
+    if (existing) {
+      return NextResponse.json(
+        { ok: false, error: `ID ${memberId} sudah tercatat hadir pada ${sessionDate}.` },
+        { status: 409 }
+      );
+    }
+
+    const { error } = await supabase.from("jra_absensi").insert({
+      member_id: memberId,
+      full_name: fullName,
+      session_date: sessionDate,
+      status: "HADIR",
+      notes,
+    });
+
+    if (error) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      ok: true,
+      message: `Absensi ${fullName} (${memberId}) untuk tanggal ${sessionDate} berhasil disimpan.`,
+    });
+  } catch {
     return NextResponse.json(
-      {
-        ok: false,
-        reason:
-          "Akun Anda masih berstatus PENDING (menunggu konfirmasi pembayaran Rp 100.000 oleh Admin).",
-      },
-      { status: 403 }
+      { ok: false, error: "Format data absensi tidak valid." },
+      { status: 400 }
     );
   }
-
-  await supabase.from("attendances").insert({
-    member_id: member.member_id,
-    full_name: member.full_name,
-    session_tier: sessionTier,
-    session_name: sessionName,
-    amount,
-  });
-
-  return NextResponse.json({
-    ok: true,
-    member: {
-      memberId: member.member_id,
-      fullName: member.full_name,
-      email: member.email,
-      shirtSize: member.shirt_size,
-      packageTitle: member.package_title,
-    },
-  });
 }
