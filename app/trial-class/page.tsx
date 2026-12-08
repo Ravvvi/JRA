@@ -1,19 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ProgramCategory, ProgramPackage } from "../../data/trialPackages";
 import Navbar from "../../components/Navbar";
 import JraPackageSelector from "../../components/trial-class/JraPackagesSelector";
 import FeatureMatrixTable from "../../components/trial-class/FeatureMatrixTable";
-import CheckoutModal from "../../components/trial-class/CheckoutModal";
 
 export default function TrialClassPage() {
+  const router = useRouter();
+
   // package selection state
   const [selectedCategory, setSelectedCategory] =
     useState<ProgramCategory>("komunitas");
   const [selectedPackageId, setSelectedPackageId] =
     useState<ProgramPackage["id"]>("komunitas-premium");
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+
+  const handleGoToDaftar = () => {
+    router.push(`/daftar?package=${selectedPackageId}`);
+  };
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -42,7 +47,7 @@ export default function TrialClassPage() {
           onSelectCategory={setSelectedCategory}
           selectedPackageId={selectedPackageId}
           onSelectPackage={setSelectedPackageId}
-          onOpenCheckout={() => setIsCheckoutOpen(true)}
+          onOpenCheckout={handleGoToDaftar}
         />
       </section>
 
@@ -50,13 +55,6 @@ export default function TrialClassPage() {
       <section className="px-4 sm:px-6">
         <FeatureMatrixTable />
       </section>
-
-      {/* qris checkout modal */}
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        selectedPackageId={selectedPackageId}
-      />
     </main>
   );
 }

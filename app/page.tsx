@@ -68,7 +68,7 @@ const DEFAULT_SETTINGS: SiteSettingsData = {
       title: "Komunitas Premium",
       status: "READY",
       description:
-        "Biaya Rp 500.000 / pertemuan — setiap peserta mendapat 1 robot sendiri yang diberikan langsung untuk dibawa pulang.",
+        "Biaya Rp 500.000 (1x bayar di awal) — peserta mendapat 1 robot sendiri yang diberikan langsung untuk dibawa pulang.",
     },
     {
       id: "iot-advanced",
@@ -114,6 +114,12 @@ export default function HomePage() {
     loadSettings();
   }, []);
 
+  const formatRupiah = (amount: number) =>
+    "Rp " + new Intl.NumberFormat("id-ID").format(amount);
+
+  const basicInitialTotal = formatRupiah(settings.priceAmount + 50000);
+  const premiumInitialTotal = formatRupiah(settings.priceAmount + 500000);
+
   const basicPkg = settings.packages[0] || DEFAULT_SETTINGS.packages[0];
   const premiumPkg = settings.packages[1] || DEFAULT_SETTINGS.packages[1];
   const thirdPkg = settings.packages[2] || DEFAULT_SETTINGS.packages[2];
@@ -121,16 +127,16 @@ export default function HomePage() {
 
   const faqItems = [
     {
-      q: `Apa saja yang didapat dari biaya registrasi awal ${settings.priceLabel}?`,
-      a: "Anda mendapatkan akun resmi member JavaRobotik Community, Kaos resmi JRC sesuai ukuran yang dipilih, serta ID Card Member. Starter kit ini dibagikan saat pertemuan perdana hari Minggu di cafe.",
+      q: `Apa saja yang didapat dari biaya registrasi member ${settings.priceLabel}?`,
+      a: "Registrasi member cukup dibayar 1 kali seumur hidup. Anda mendapatkan akun resmi member JavaRobotik Community, Kaos resmi JRC sesuai ukuran yang dipilih, serta ID Card Member yang dibagikan saat pertemuan perdana hari Minggu di cafe.",
     },
     {
-      q: "Kapan dan di mana pertemuan kelas komunitas diadakan?",
-      a: `Pertemuan rutin diadakan pada jadwal ${settings.nextMeetSchedule}. Setelah Anda melakukan pembayaran QRIS ${settings.priceLabel} dan konfirmasi ke WhatsApp CS, informasi lokasi cafe dan jam kumpul akan dikirimkan langsung ke nomor HP Anda.`,
+      q: "Bagaimana rincian biaya pendaftaran perdana dan pertemuan berikutnya?",
+      a: `Saat pertama kali mendaftar, total pembayaran adalah registrasi member (${settings.priceLabel}) ditambah paket pilihan: Komunitas Basic Rp 50.000 (total awal ${basicInitialTotal}) atau Komunitas Premium Rp 500.000 1x bayar (total awal ${premiumInitialTotal}). Pada pertemuan-pertemuan berikutnya, Anda tidak perlu membayar biaya registrasi lagi—cukup membayar biaya pertemuan rutinnya saja.`,
     },
     {
-      q: "Apa bedanya Komunitas Basic (Rp 50.000) dan Komunitas Premium (Rp 500.000)?",
-      a: "Keduanya sudah termasuk 1 minuman cafe setiap pertemuan hari Minggu. Pada paket Basic (Rp 50.000 / pertemuan), 1 robot digunakan bersama untuk 1 kelompok di lokasi. Pada paket Premium (Rp 500.000 / pertemuan), setiap peserta mendapatkan 1 orang 1 robot dan robotnya diberikan langsung sehingga bisa dibawa pulang.",
+      q: "Apa bedanya Komunitas Basic (Rp 50.000 / pertemuan) dan Komunitas Premium (Rp 500.000)?",
+      a: "Keduanya sudah termasuk 1 minuman cafe setiap pertemuan hari Minggu. Pada paket Basic (Rp 50.000 / pertemuan), 1 robot digunakan bersama untuk 1 kelompok di lokasi. Pada paket Premium (Rp 500.000 dibayar 1 kali di awal), setiap peserta langsung mendapatkan 1 robot sendiri yang diberikan untuk dibawa pulang.",
     },
   ];
 
@@ -172,7 +178,7 @@ export default function HomePage() {
                   {settings.priceLabel}
                 </span>
                 <span className="text-xs text-slate-500">
-                  Reg. Awal + Kaos & ID Card
+                  Reg. 1x + Kaos & ID Card
                 </span>
               </div>
               <div>
@@ -199,7 +205,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 block">
-                    Starter Kit Member Baru
+                    Starter Kit Member Baru (1x Bayar)
                   </span>
                   <h2 className="text-lg font-extrabold text-slate-900">
                     JRC Official Member Pass
@@ -277,7 +283,7 @@ export default function HomePage() {
               Pilih Suasana Belajar yang Paling Cocok
             </h2>
             <p className="text-sm text-slate-600 mt-2">
-              Semua jalur diawali dengan registrasi member {settings.priceLabel} (include Kaos JavaRobotik + ID Card).
+              Registrasi member {settings.priceLabel} hanya dibayar 1 kali di awal (include Kaos JavaRobotik + ID Card). Pertemuan selanjutnya cukup bayar biaya pertemuan saja.
             </p>
           </div>
 
@@ -306,6 +312,9 @@ export default function HomePage() {
                     Rp 50.000
                   </span>
                   <span className="text-xs text-slate-500"> / pertemuan</span>
+                  <span className="block text-[11px] font-semibold text-slate-500 mt-1">
+                    Total daftar awal: {basicInitialTotal} (incl. Reg. {settings.priceLabel})
+                  </span>
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
@@ -351,14 +360,17 @@ export default function HomePage() {
                   <span className="text-2xl font-extrabold text-blue-700">
                     Rp 500.000
                   </span>
-                  <span className="text-xs text-slate-500"> / pertemuan</span>
+                  <span className="text-xs text-slate-500"> / 1x bayar (milik sendiri)</span>
+                  <span className="block text-[11px] font-semibold text-blue-700 mt-1">
+                    Total daftar awal: {premiumInitialTotal} (incl. Reg. {settings.priceLabel})
+                  </span>
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-slate-700 mb-6">
                   <li>✓ Pertemuan rutin hari Minggu di Cafe</li>
                   <li>✓ Free 1 Minuman Cafe tiap sesi</li>
                   <li>
-                    ✓ <strong>1 Orang 1 Robot (Diberikan & Dibawa Pulang)</strong>
+                    ✓ <strong>1 Orang 1 Robot (1x Bayar & Dibawa Pulang)</strong>
                   </li>
                   <li>✓ Praktik merakit & coding mandiri bersama mentor</li>
                 </ul>
@@ -517,13 +529,13 @@ export default function HomePage() {
             {[
               {
                 step: "01",
-                title: "Buat Akun & Pilih Kaos",
-                desc: "Isi nama, email, nomor WhatsApp aktif, dan ukuran kaos starter kit Anda.",
+                title: "Buat Akun & Verifikasi OTP",
+                desc: "Isi nama, email aktif, nomor WhatsApp, dan ukuran kaos lalu verifikasi kode OTP email.",
               },
               {
                 step: "02",
                 title: "Scan QRIS & Kirim Bukti",
-                desc: `Bayar registrasi awal ${settings.priceLabel} via QRIS resmi JRC lalu kirim bukti ke WA CS.`,
+                desc: `Transfer total registrasi (${settings.priceLabel}) + paket pilihan via QRIS resmi JRC lalu kirim bukti ke WA CS.`,
               },
               {
                 step: "03",
