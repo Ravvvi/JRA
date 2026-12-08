@@ -217,7 +217,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
-                      Kaos Resmi Java Robotic Academy
+                      Kaos Resmi Java Robotik
                     </span>
                     <span className="text-xs text-slate-500">
                       Tersedia ukuran Anak & Dewasa (S - XL)
