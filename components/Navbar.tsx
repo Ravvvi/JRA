@@ -32,12 +32,12 @@ export default function Navbar() {
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={logoUrl}
-              alt="Logo Java Robotic Academy"
+              alt="Logo JavaRobotik Community"
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg object-contain shrink-0"
             />
           )}
           <span>
-            Java <span className="text-blue-600">Robotik</span>
+            Java<span className="text-blue-600">Robotik</span>
           </span>
         </Link>
 

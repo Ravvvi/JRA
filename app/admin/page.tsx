@@ -383,9 +383,9 @@ export default function AdminPage() {
     const waNumber = formatWaPhone(member.whatsapp);
     const notifMsg = [
       `Halo *${member.fullName}*!`,
-      `Selamat, akun member *Java Robotic Academy* Anda telah *AKTIF & TERKONFIRMASI*!`,
+      `Selamat, akun member *JavaRobotik Community* Anda telah *AKTIF & TERKONFIRMASI*!`,
       ``,
-      `*ID Member JRA:* ${member.memberId}`,
+      `*ID Member JRC:* ${member.memberId}`,
       `*Email Login:* ${member.email}`,
       `*Program:* ${member.packageTitle}`,
       `*Starter Kit:* Kaos (${member.shirtSize}) + ID Card Member`,
@@ -427,7 +427,7 @@ export default function AdminPage() {
               Akses Terbatas
             </span>
             <h1 className="text-xl font-extrabold text-slate-900 pt-1">
-              Login Admin JRA
+              Login Admin JRC
             </h1>
             <p className="text-xs text-slate-500">
               Masukkan username dan password admin.
@@ -536,7 +536,7 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Admin Panel — Manajemen Kelas & Member
+              Admin Panel — Manajemen Kelas & Member JRC
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               Atur logo, harga, jadwal, materi pertemuan berikutnya, foto slider, status program, verifikasi member, serta rekap absensi.
@@ -590,7 +590,7 @@ export default function AdminPage() {
           <div className="space-y-3 border-b border-slate-100 pb-6">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-slate-700">
-                Logo Website (Tampil di Sebelah Kiri "Java Robotic Academy")
+                Logo Website (Tampil di Sebelah Kiri "JavaRobotik")
               </label>
               <span className="text-[11px] font-semibold text-slate-400">
                 Disarankan PNG transparan / persegi
@@ -603,7 +603,7 @@ export default function AdminPage() {
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={logoUrl}
-                    alt="Preview Logo JRA"
+                    alt="Preview Logo JRC"
                     className="h-9 w-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5"
                   />
                 ) : (
@@ -612,7 +612,7 @@ export default function AdminPage() {
                   </div>
                 )}
                 <span className="text-sm font-extrabold text-slate-900">
-                  Java Robotic <span className="text-blue-600">Academy</span>
+                  Java<span className="text-blue-600">Robotik</span>
                 </span>
               </div>
 

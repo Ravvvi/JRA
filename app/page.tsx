@@ -122,7 +122,7 @@ export default function HomePage() {
   const faqItems = [
     {
       q: `Apa saja yang didapat dari biaya registrasi awal ${settings.priceLabel}?`,
-      a: "Anda mendapatkan akun resmi member Java Robotic Academy, Kaos resmi JRA sesuai ukuran yang dipilih, serta ID Card Member. Starter kit ini dibagikan saat pertemuan perdana hari Minggu di cafe.",
+      a: "Anda mendapatkan akun resmi member JavaRobotik Community, Kaos resmi JRC sesuai ukuran yang dipilih, serta ID Card Member. Starter kit ini dibagikan saat pertemuan perdana hari Minggu di cafe.",
     },
     {
       q: "Kapan dan di mana pertemuan kelas komunitas diadakan?",
@@ -202,7 +202,7 @@ export default function HomePage() {
                     Starter Kit Member Baru
                   </span>
                   <h2 className="text-lg font-extrabold text-slate-900">
-                    JRA Official Member Pass
+                    JRC Official Member Pass
                   </h2>
                 </div>
                 <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
@@ -217,7 +217,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <span className="font-bold text-slate-900 block text-xs sm:text-sm">
-                      Kaos Resmi Java Robotik
+                      Kaos Resmi JavaRobotik
                     </span>
                     <span className="text-xs text-slate-500">
                       Tersedia ukuran Anak & Dewasa (S - XL)
@@ -271,13 +271,13 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600">
-              Program Java Robotic Academy
+              Program JavaRobotik Community
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">
               Pilih Suasana Belajar yang Paling Cocok
             </h2>
             <p className="text-sm text-slate-600 mt-2">
-              Semua jalur diawali dengan registrasi member {settings.priceLabel} (include Kaos JRA + ID Card).
+              Semua jalur diawali dengan registrasi member {settings.priceLabel} (include Kaos JavaRobotik + ID Card).
             </p>
           </div>
 
@@ -414,7 +414,7 @@ export default function HomePage() {
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-slate-600 mb-6">
-                  <li>• Pendampingan intensif bersama mentor JRA</li>
+                  <li>• Pendampingan intensif bersama mentor JRC</li>
                   <li>• Jadwal & materi terstruktur</li>
                   <li>• Kit pembelajaran praktik disiapkan</li>
                   <li>• Evaluasi proyek langsung tiap sesi</li>
@@ -450,7 +450,7 @@ export default function HomePage() {
                 Kurikulum Berbasis Praktik
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">
-                Apa Saja yang Dipelajari di JRA?
+                Apa Saja yang Dipelajari di JRC?
               </h2>
             </div>
             <p className="text-sm text-slate-600 max-w-md">
@@ -509,7 +509,7 @@ export default function HomePage() {
               Alur Mudah & Praktis
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">
-              4 Langkah Mulai Belajar di JRA
+              4 Langkah Mulai Belajar di JRC
             </h2>
           </div>
 
@@ -523,7 +523,7 @@ export default function HomePage() {
               {
                 step: "02",
                 title: "Scan QRIS & Kirim Bukti",
-                desc: `Bayar registrasi awal ${settings.priceLabel} via QRIS resmi JRA lalu kirim bukti ke WA CS.`,
+                desc: `Bayar registrasi awal ${settings.priceLabel} via QRIS resmi JRC lalu kirim bukti ke WA CS.`,
               },
               {
                 step: "03",
@@ -603,7 +603,7 @@ export default function HomePage() {
               Siap Bergabung di Sesi Hari Minggu Ini?
             </h2>
             <p className="text-sm text-slate-300 max-w-xl">
-              Daftarkan akun member Anda sekarang dan dapatkan Starter Kit Kaos + ID Card resmi Java Robotic Academy.
+              Daftarkan akun member Anda sekarang dan dapatkan Starter Kit Kaos + ID Card resmi JavaRobotik Community.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
@@ -620,7 +620,7 @@ export default function HomePage() {
       <footer className="mt-auto border-t border-slate-200 bg-slate-50 py-8 px-4 sm:px-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-semibold text-slate-700">
-            © 2026 Java Robotic Academy. All rights reserved.
+            © 2026 JavaRobotik Community. All rights reserved.
           </span>
           <div className="flex items-center gap-5">
             <Link href="/trial-class" className="hover:text-slate-900">

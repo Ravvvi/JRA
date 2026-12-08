@@ -23,7 +23,7 @@ export default function TrialClassPage() {
       {/* hero section */}
       <section className="max-w-4xl mx-auto text-center pt-12 pb-10 px-4">
         <span className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold mb-3">
-          Registrasi Awal Rp 100.000 (Include Kaos JRA + ID Card)
+          Registrasi Awal Rp 100.000 (Include Kaos JavaRobotik + ID Card)
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-3">
           Pilih Paket Belajar Robotika Anda
