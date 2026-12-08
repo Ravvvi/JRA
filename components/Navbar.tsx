@@ -37,7 +37,7 @@ export default function Navbar() {
             />
           )}
           <span>
-            Java Robotic <span className="text-blue-600">Academy</span>
+            Java <span className="text-blue-600">Robotik</span>
           </span>
         </Link>
 
