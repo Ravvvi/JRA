@@ -1,64 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "../../../lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
-export async function GET() {
-  const { data, error } = await supabase
-    .from("members")
-    .select(
-      "member_id, invoice_number, full_name, email, whatsapp, shirt_size, package_title, amount, status, notified, registered_at"
-    )
-    .order("created_at", { ascending: false });
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
-  if (error) {
-    console.error("SUPABASE GET ERROR:", error);
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  }
+function generateMemberId() {
+  const year = new Date().getFullYear();
+  const randomDigits = Math.floor(1000 + Math.random() * 9000);
+  return `JRC-${year}-${randomDigits}`;
+}
 
-  const members = (data || []).map((m) => ({
-    memberId: m.member_id,
-    invoiceNumber: m.invoice_number,
-    fullName: m.full_name,
-    email: m.email,
-    whatsapp: m.whatsapp,
-    shirtSize: m.shirt_size,
-    packageTitle: m.package_title,
-    amount: m.amount,
-    status: m.status,
-    notified: m.notified,
-    registeredAt: m.registered_at,
-  }));
-
-  return NextResponse.json({ ok: true, members });
+function generateInvoiceNumber() {
+  const randomDigits = Math.floor(100000 + Math.random() * 900000);
+  return `INV-JRC-${randomDigits}`;
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    const { error } = await supabase.from("members").insert({
-      member_id: body.memberId,
-      invoice_number: body.invoiceNumber,
-      full_name: body.fullName,
-      email: body.email.trim().toLowerCase(),
-      password: body.password,
-      whatsapp: body.whatsapp,
-      shirt_size: body.shirtSize,
-      package_title: body.packageTitle,
-      amount: body.amount || "Rp 100.000",
-      status: "PENDING",
-      notified: false,
-      registered_at: new Date().toLocaleString("id-ID"),
-    });
+    const memberId = String(body.member_id || body.memberId || generateMemberId()).trim();
+    const invoiceNumber = String(
+      body.invoice_number || body.invoiceNumber || generateInvoiceNumber()
+    ).trim();
+
+    const payload = {
+      member_id: memberId,
+      invoice_number: invoiceNumber,
+      full_name: String(body.full_name || body.fullName || "").trim(),
+      email: String(body.email || "").trim().toLowerCase(),
+      whatsapp: String(body.whatsapp || body.phone || "").trim(),
+      package_id: String(body.package_id || body.packageId || "komunitas-basic").trim(),
+      shirt_size: String(body.shirt_size || body.shirtSize || "Dewasa L").trim(),
+      amount: Number(body.amount || 100000),
+      status: String(body.status || "PENDING").trim(),
+    };
+
+    const { data, error } = await supabase
+      .from("members")
+      .insert(payload)
+      .select()
+      .single();
 
     if (error) {
-      console.error("SUPABASE INSERT ERROR:", error);
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json({ ok: true }, { status: 201 });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown server error";
-    console.error("API POST /members CRASH:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json({
+      ok: true,
+      member: data,
+      member_id: data.member_id,
+      invoice_number: data.invoice_number,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gagal menyimpan data member.";
+    return NextResponse.json(
+      { ok: false, error: message },
+      { status: 500 }
+    );
   }
 }
