@@ -4,20 +4,20 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Navbar from "../../components/Navbar";
+import { ADMIN_WHATSAPP, normalizeWhatsAppNumber } from "../../lib/whatsapp";
 
 function DaftarFormContent() {
   const searchParams = useSearchParams();
 
-  // Mode: "REGISTER" (Buat Akun Baru) | "SESSION" (Sudah Punya Akun -> Bayar Sesi/Paket)
   const [mode, setMode] = useState<"REGISTER" | "SESSION">("REGISTER");
 
-  // State Pembuatan Akun Baru
   const [step, setStep] = useState<"FORM" | "OTP" | "DONE">("FORM");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [shirtSize, setShirtSize] = useState("L");
   const [regPriceLabel, setRegPriceLabel] = useState("Rp 100.000");
+  const [adminWhatsapp, setAdminWhatsapp] = useState(ADMIN_WHATSAPP);
 
   const [otpCode, setOtpCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +28,6 @@ function DaftarFormContent() {
     invoiceNumber: string;
   } | null>(null);
 
-  // State Bayar Sesi / Paket (Member yang Sudah Punya Akun)
   const [existingMemberId, setExistingMemberId] = useState("");
   const [existingName, setExistingName] = useState("");
   const [sessionPackage, setSessionPackage] = useState("Komunitas Basic");
@@ -53,18 +52,24 @@ function DaftarFormContent() {
   }, [searchParams]);
 
   useEffect(() => {
-    const loadPrice = async () => {
+    const loadSettings = async () => {
       try {
         const res = await fetch("/api/site-settings", { cache: "no-store" });
         const data = await res.json();
-        if (data.ok && data.settings?.priceLabel) {
-          setRegPriceLabel(data.settings.priceLabel);
+        if (data.ok && data.settings) {
+          if (data.settings.priceLabel) {
+            setRegPriceLabel(data.settings.priceLabel);
+          }
+          if (data.settings.adminWhatsapp) {
+            setAdminWhatsapp(
+              normalizeWhatsAppNumber(data.settings.adminWhatsapp)
+            );
+          }
         }
       } catch {
-        // default Rp 100.000
       }
     };
-    loadPrice();
+    loadSettings();
   }, []);
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -148,8 +153,16 @@ function DaftarFormContent() {
       }
 
       setCreatedMember({
-        memberId: regData.member?.memberId || "-",
-        invoiceNumber: regData.member?.invoiceNumber || "-",
+        memberId:
+          regData.member?.member_id ||
+          regData.member?.memberId ||
+          regData.member_id ||
+          "-",
+        invoiceNumber:
+          regData.member?.invoice_number ||
+          regData.member?.invoiceNumber ||
+          regData.invoice_number ||
+          "-",
       });
       setStep("DONE");
     } catch {
@@ -158,8 +171,6 @@ function DaftarFormContent() {
       setIsLoading(false);
     }
   };
-
-  const waAdmin = "6281234567890"; // Ganti dengan nomor WhatsApp CS JRC kamu
 
   const buildRegisterWaUrl = () => {
     const text = [
@@ -175,7 +186,7 @@ function DaftarFormContent() {
       `Berikut saya lampirkan bukti pembayaran registrasi QRIS-nya.`,
     ].join("\n");
 
-    return `https://wa.me/${waAdmin}?text=${encodeURIComponent(text)}`;
+    return `https://wa.me/${adminWhatsapp}?text=${encodeURIComponent(text)}`;
   };
 
   const buildSessionWaUrl = () => {
@@ -190,12 +201,11 @@ function DaftarFormContent() {
       `Berikut saya lampirkan bukti pembayaran QRIS-nya.`,
     ].join("\n");
 
-    return `https://wa.me/${waAdmin}?text=${encodeURIComponent(text)}`;
+    return `https://wa.me/${adminWhatsapp}?text=${encodeURIComponent(text)}`;
   };
 
   return (
     <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6">
-      {/* Switcher: Buat Akun Baru vs Sudah Punya Akun */}
       <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
         <button
           type="button"
@@ -227,7 +237,6 @@ function DaftarFormContent() {
         </button>
       </div>
 
-      {/* MODE 1: PEMBUATAN AKUN MEMBER BARU */}
       {mode === "REGISTER" && (
         <>
           <div className="space-y-1">
@@ -422,7 +431,6 @@ function DaftarFormContent() {
                 <span className="text-xs font-bold text-slate-800 block">
                   Scan QRIS Registrasi Akun ({regPriceLabel})
                 </span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/jra-qris.jpeg"
                   alt="QRIS JavaRobotik Community"
@@ -446,7 +454,6 @@ function DaftarFormContent() {
         </>
       )}
 
-      {/* MODE 2: SUDAH PUNYA AKUN -> BAYAR SESI / PAKET SAJA */}
       {mode === "SESSION" && (
         <div className="space-y-4">
           <div className="space-y-1">
@@ -548,7 +555,6 @@ function DaftarFormContent() {
                 <span className="text-xs font-bold text-slate-800 block">
                   Scan QRIS untuk {sessionPackage} ({sessionPriceLabel})
                 </span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/jra-qris.jpeg"
                   alt="QRIS JavaRobotik Community"
