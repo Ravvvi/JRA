@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
+import { ADMIN_WHATSAPP, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,6 +10,7 @@ const supabase = createClient(
 
 const DEFAULT_SETTINGS = {
   logoUrl: "",
+  adminWhatsapp: ADMIN_WHATSAPP,
   priceLabel: "Rp 100.000",
   priceAmount: 100000,
   nextMeetSchedule: "Minggu, Pukul 13.00 - 15.00 WIB - Cafe Partner Bandung",
@@ -52,10 +54,15 @@ export async function GET() {
       return NextResponse.json({ ok: true, settings: DEFAULT_SETTINGS });
     }
 
+    const normalizedWhatsapp = normalizeWhatsAppNumber(
+      data.admin_whatsapp || ADMIN_WHATSAPP
+    );
+
     return NextResponse.json({
       ok: true,
       settings: {
         logoUrl: data.logo_url || "",
+        adminWhatsapp: normalizedWhatsapp,
         priceLabel: data.price_label,
         priceAmount: data.price_amount,
         nextMeetSchedule: data.next_meet_schedule,
@@ -85,12 +92,16 @@ export async function PUT(req: Request) {
     const cleanGallery = Array.isArray(body.galleryImages)
       ? body.galleryImages.slice(0, 5)
       : [];
+    const normalizedWhatsapp = normalizeWhatsAppNumber(
+      body.adminWhatsapp || body.admin_whatsapp || ADMIN_WHATSAPP
+    );
 
     const { error } = await supabase
       .from("jra_site_settings")
       .upsert({
         id: "main",
         logo_url: String(body.logoUrl || ""),
+        admin_whatsapp: normalizedWhatsapp,
         price_label: String(body.priceLabel || "Rp 100.000"),
         price_amount: Number(body.priceAmount || 100000),
         next_meet_schedule: String(body.nextMeetSchedule || ""),
