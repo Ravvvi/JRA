@@ -662,13 +662,36 @@ export default function AdminPage() {
           </div>
 
           <div className="space-y-3 border-b border-slate-100 pb-6">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-slate-700">
-                Foto Slider Bergerak Halaman Utama ({galleryImages.length} / 5 Foto)
-              </label>
-              <span className="text-[11px] font-semibold text-slate-400">
-                Maksimal 5 foto
-              </span>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Foto Slider Bergerak Halaman Utama ({galleryImages.length} / 5 Foto)
+                </label>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Maksimal 5 foto
+                </span>
+              </div>
+
+              {galleryImages.length < 5 && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSlideCaption}
+                    onChange={(e) => setNewSlideCaption(e.target.value)}
+                    placeholder="Keterangan foto baru (opsional)..."
+                    className="w-full sm:w-64 rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                  <label className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shrink-0">
+                    + Pilih & Tambah Foto ({5 - galleryImages.length} slot tersisa)
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadNewSlide}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -719,27 +742,6 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
-
-            {galleryImages.length < 5 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <input
-                  type="text"
-                  value={newSlideCaption}
-                  onChange={(e) => setNewSlideCaption(e.target.value)}
-                  placeholder="Keterangan foto baru (opsional)..."
-                  className="w-full sm:w-72 rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-                />
-                <label className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
-                  + Pilih & Tambah Foto ({5 - galleryImages.length} slot tersisa)
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleUploadNewSlide}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
