@@ -27,6 +27,16 @@ interface AbsensiRecord {
   created_at: string;
 }
 
+const DEFAULT_ADMIN_WHATSAPP = "6282295983438";
+
+function normalizeWhatsAppNumber(raw?: string | null): string {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return DEFAULT_ADMIN_WHATSAPP;
+  if (digits.startsWith("0")) return "62" + digits.slice(1);
+  if (digits.startsWith("62")) return digits;
+  return "62" + digits;
+}
+
 export default function AdminPage() {
   const [authStatus, setAuthStatus] = useState<"checking" | "guest" | "admin">("checking");
   const [usernameInput, setUsernameInput] = useState("");
@@ -43,6 +53,7 @@ export default function AdminPage() {
   const [isLoadingAbsensi, setIsLoadingAbsensi] = useState(false);
 
   const [logoUrl, setLogoUrl] = useState("");
+  const [adminWhatsapp, setAdminWhatsapp] = useState(DEFAULT_ADMIN_WHATSAPP);
   const [priceLabel, setPriceLabel] = useState("Rp 100.000");
   const [priceAmount, setPriceAmount] = useState(100000);
   const [nextMeetSchedule, setNextMeetSchedule] = useState(
@@ -120,6 +131,13 @@ export default function AdminPage() {
       const settingsData = await settingsRes.json();
       if (settingsData.ok && settingsData.settings) {
         setLogoUrl(settingsData.settings.logoUrl || "");
+        setAdminWhatsapp(
+          normalizeWhatsAppNumber(
+            settingsData.settings.adminWhatsapp ||
+              settingsData.settings.admin_whatsapp ||
+              DEFAULT_ADMIN_WHATSAPP
+          )
+        );
         setPriceLabel(settingsData.settings.priceLabel);
         setPriceAmount(settingsData.settings.priceAmount);
         setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
@@ -336,12 +354,17 @@ export default function AdminPage() {
     setIsSavingSettings(true);
     setSaveMessage("");
 
+    const normalizedAdminWa = normalizeWhatsAppNumber(adminWhatsapp);
+    setAdminWhatsapp(normalizedAdminWa);
+
     try {
       const res = await fetch("/api/site-settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           logoUrl,
+          adminWhatsapp: normalizedAdminWa,
+          admin_whatsapp: normalizedAdminWa,
           priceLabel,
           priceAmount,
           nextMeetSchedule,
@@ -358,7 +381,7 @@ export default function AdminPage() {
 
       const data = await res.json();
       if (data.ok) {
-        setSaveMessage("Pengaturan, logo & galeri foto berhasil disimpan ke database.");
+        setSaveMessage("Pengaturan, logo, nomor WhatsApp & galeri foto berhasil disimpan ke database.");
       } else {
         setSaveMessage("Gagal menyimpan pengaturan.");
       }
@@ -539,7 +562,7 @@ export default function AdminPage() {
               Admin Panel — Manajemen Kelas & Member JRC
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Atur logo, harga, jadwal, materi pertemuan berikutnya, foto slider, status program, verifikasi member, serta rekap absensi.
+              Atur logo, nomor WhatsApp admin, harga, jadwal, materi pertemuan berikutnya, foto slider, status program, verifikasi member, serta rekap absensi.
             </p>
           </div>
 
@@ -564,10 +587,10 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                Pengaturan Logo, Harga, Jadwal, Galeri Slider & Status Program
+                Pengaturan Logo, WhatsApp Admin, Harga, Jadwal, Galeri Slider & Status Program
               </h2>
               <p className="text-xs text-slate-500">
-                Klik Simpan Pengaturan setelah menambah/mengubah logo, foto, atau materi.
+                Klik Simpan Pengaturan setelah menambah/mengubah logo, nomor WhatsApp, foto, atau materi.
               </p>
             </div>
             <button
@@ -586,7 +609,6 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* Upload & Preview Logo Website */}
           <div className="space-y-3 border-b border-slate-100 pb-6">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-slate-700">
@@ -600,7 +622,6 @@ export default function AdminPage() {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2.5 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50">
                 {logoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={logoUrl}
                     alt="Preview Logo JRC"
@@ -657,7 +678,6 @@ export default function AdminPage() {
                   className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-2 flex flex-col justify-between"
                 >
                   <div className="relative h-24 rounded-xl overflow-hidden bg-slate-900">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={slide.imageUrl}
                       alt={`Slide ${idx + 1}`}
@@ -722,7 +742,23 @@ export default function AdminPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Nomor WhatsApp Admin / CS
+              </label>
+              <input
+                type="text"
+                value={adminWhatsapp}
+                onChange={(e) => setAdminWhatsapp(e.target.value)}
+                placeholder="6282295983438"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+              />
+              <p className="text-[11px] text-slate-400 mt-1 font-mono">
+                wa.me/{normalizeWhatsAppNumber(adminWhatsapp)}
+              </p>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Label Harga Pendaftaran
@@ -862,7 +898,6 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Tabel Verifikasi Member */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-slate-200">
             <h2 className="text-base font-extrabold text-slate-900">
@@ -963,7 +998,6 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* Tabel Rekap Absensi Cafe */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
