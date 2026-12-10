@@ -1,11 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  JRA_WHATSAPP_NUMBER,
-  PROGRAM_PACKAGES,
-  ProgramPackage,
-} from "../../data/trialPackages";
+import React, { useEffect, useState } from "react";
+import { PROGRAM_PACKAGES, ProgramPackage } from "../../data/trialPackages";
+import { ADMIN_WHATSAPP, normalizeWhatsAppNumber } from "../../lib/whatsapp";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -30,6 +27,27 @@ export default function CheckoutModal({
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [adminWhatsapp, setAdminWhatsapp] = useState(ADMIN_WHATSAPP);
+  const [priceLabel, setPriceLabel] = useState("Rp 100.000");
+
+  useEffect(() => {
+    fetch("/api/site-settings", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.ok && data?.settings) {
+          if (data.settings.adminWhatsapp) {
+            setAdminWhatsapp(
+              normalizeWhatsAppNumber(data.settings.adminWhatsapp)
+            );
+          }
+          if (data.settings.priceLabel) {
+            setPriceLabel(data.settings.priceLabel);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   if (!isOpen) return null;
 
   const activePackage =
@@ -45,11 +63,10 @@ export default function CheckoutModal({
           : await Notification.requestPermission();
       if (permission === "granted") {
         new Notification("Pendaftaran JRA Berhasil Dibuat!", {
-          body: `ID Member: ${newId}. Silakan selesaikan pembayaran QRIS Rp 100.000 & kirim bukti ke WA Admin.`,
+          body: `ID Member: ${newId}. Silakan selesaikan pembayaran QRIS ${priceLabel} & kirim bukti ke WA Admin.`,
         });
       }
-    } catch {
-    }
+    } catch {}
   };
 
   const handleProceedToQris = async (e: React.FormEvent) => {
@@ -73,7 +90,7 @@ export default function CheckoutModal({
           whatsapp,
           shirtSize,
           packageTitle: activePackage.title,
-          amount: "Rp 100.000",
+          amount: priceLabel,
         }),
       });
 
@@ -108,13 +125,13 @@ export default function CheckoutModal({
       `*No. WhatsApp:* ${whatsapp}`,
       `*Ukuran Kaos:* ${shirtSize}`,
       `*Pilihan Program:* ${activePackage.title}`,
-      `*Nominal Transfer:* Rp 100.000 (Kaos + ID Card)`,
+      `*Nominal Transfer:* ${priceLabel} (Kaos + ID Card)`,
       ``,
       `Berikut saya lampirkan *foto bukti pembayaran QRIS*-nya. Mohon konfirmasi aktivasi akun serta info lokasi cafe untuk pertemuan hari Minggu berikutnya. Terima kasih!`,
     ].join("\n");
 
     window.open(
-      `https://wa.me/${JRA_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
+      `https://wa.me/${adminWhatsapp}?text=${encodeURIComponent(msg)}`,
       "_blank"
     );
   };
@@ -135,7 +152,7 @@ export default function CheckoutModal({
                 : "2. Scan QRIS & Konfirmasi Bukti Bayar"}
             </h3>
             <p className="text-xs text-slate-300">
-              Registrasi Awal Rp 100.000 (Include Kaos JRA + ID Card Member)
+              Registrasi Awal {priceLabel} (Include Kaos JRA + ID Card Member)
             </p>
           </div>
           <button
@@ -155,7 +172,7 @@ export default function CheckoutModal({
             <span className="text-slate-500">{activePackage.title}</span>
           </div>
           <span className="text-base font-extrabold text-slate-900">
-            Rp 100.000
+            {priceLabel}
           </span>
         </div>
 
@@ -276,21 +293,21 @@ export default function CheckoutModal({
             </div>
 
             <div className="bg-white border-2 border-slate-900 rounded-2xl p-3 inline-block shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/jra-qris.jpeg"
                 alt="QRIS Java Robotic Academy"
                 className="w-64 h-auto max-h-80 object-contain mx-auto rounded-lg"
               />
               <p className="text-[11px] font-bold text-slate-800 mt-2">
-                JAVA ROBOTIC ACADEMY — Rp 100.000
+                JAVA ROBOTIC ACADEMY — {priceLabel}
               </p>
             </div>
 
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-left text-xs text-amber-950 space-y-1">
               <p className="font-bold">Langkah Konfirmasi & Notifikasi HP:</p>
               <p>
-                1. Scan QRIS di atas & bayar sebesar <strong>Rp 100.000</strong>.
+                1. Scan QRIS di atas & bayar sebesar{" "}
+                <strong>{priceLabel}</strong>.
               </p>
               <p>
                 2. Klik tombol di bawah untuk{" "}
