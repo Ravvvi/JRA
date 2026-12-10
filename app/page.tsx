@@ -271,6 +271,37 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-2 w-full">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-blue-800/60 p-6 sm:p-8 shadow-xl text-white">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+                Jalur Prestasi & Kompetisi Nasional
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                Berkesempatan Menjadi Atlet Robotik Resmi JavaRobotik Community!
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Member aktif yang menunjukkan perkembangan teknis dan konsistensi dalam sesi pertemuan berkesempatan direkrut masuk ke{" "}
+                <strong className="text-white">Tim Atlet Robotik JRC</strong> untuk mewakili komunitas dalam ajang kompetisi robotika tingkat regional maupun nasional dengan pembinaan intensif.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+              <Link
+                href="/trial-class"
+                className="inline-flex items-center justify-center px-5 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition-colors shadow-sm"
+              >
+                Daftar Member & Mulai Seleksi →
+              </Link>
+              <span className="text-[11px] text-center text-slate-400">
+                Terbuka untuk seluruh member aktif JRC
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <MiniGallerySlider />
 
       <section id="program" className="py-16 lg:py-20 px-4 sm:px-6 bg-slate-50/60">

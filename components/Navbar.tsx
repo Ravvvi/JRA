@@ -29,15 +29,14 @@ export default function Navbar() {
           className="flex items-center gap-2.5 text-base sm:text-lg font-extrabold tracking-tight text-slate-900"
         >
           {logoUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={logoUrl}
-              alt="Logo JavaRobotik Community"
+              alt="Logo JavaRobotic Community"
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg object-contain shrink-0"
             />
           )}
           <span>
-            Java<span className="text-blue-600">Robotik</span>
+            Java<span className="text-blue-600">Robotik</span> Community
           </span>
         </Link>
 
