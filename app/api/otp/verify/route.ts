@@ -6,42 +6,89 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+function generateMemberId() {
+  const year = new Date().getFullYear();
+  const randomDigits = Math.floor(1000 + Math.random() * 9000);
+  return `JRA-${year}-${randomDigits}`;
+}
+
+function generateInvoiceNumber() {
+  const randomDigits = Math.floor(100000 + Math.random() * 900000);
+  return `INV-JRA-${randomDigits}`;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const email = String(body.email || "").trim().toLowerCase();
-    const otpCode = String(body.otpCode || "").trim();
+    const otpCode = String(body.otp || body.otp_code || "").trim();
 
-    const { data, error } = await supabase
+    if (!email || !otpCode) {
+      return NextResponse.json(
+        { ok: false, error: "Email dan kode OTP wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const { data: otpRecord, error: otpError } = await supabase
       .from("jrc_email_otps")
       .select("*")
       .eq("email", email)
       .eq("otp_code", otpCode)
+      .eq("verified", false)
+      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(1)
+      .maybeSingle();
+
+    if (otpError || !otpRecord) {
+      return NextResponse.json(
+        { ok: false, error: "Kode OTP salah atau sudah kedaluwarsa." },
+        { status: 400 }
+      );
+    }
+
+    await supabase
+      .from("jrc_email_otps")
+      .update({ verified: true })
+      .eq("id", otpRecord.id);
+
+    const memberId = String(body.member_id || generateMemberId()).trim();
+    const invoiceNumber = String(body.invoice_number || generateInvoiceNumber()).trim();
+
+    const { data: member, error: insertError } = await supabase
+      .from("members")
+      .insert({
+        member_id: memberId,
+        invoice_number: invoiceNumber,
+        full_name: String(body.full_name || body.fullName || "").trim(),
+        email,
+        whatsapp: String(body.whatsapp || body.phone || "").trim(),
+        package_id: String(body.package_id || body.packageId || "komunitas-basic").trim(),
+        shirt_size: String(body.shirt_size || body.shirtSize || "Dewasa L").trim(),
+        amount: Number(body.amount || 100000),
+        status: "PENDING",
+      })
+      .select()
       .single();
 
-    if (error || !data) {
+    if (insertError) {
       return NextResponse.json(
-        { ok: false, error: "Kode OTP salah atau tidak ditemukan." },
+        { ok: false, error: insertError.message },
         { status: 400 }
       );
     }
 
-    if (new Date(data.expires_at).getTime() < Date.now()) {
-      await supabase.from("jrc_email_otps").delete().eq("id", data.id);
-      return NextResponse.json(
-        { ok: false, error: "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP." },
-        { status: 400 }
-      );
-    }
-
-    await supabase.from("jrc_email_otps").delete().eq("id", data.id);
-
-    return NextResponse.json({ ok: true });
-  } catch {
+    return NextResponse.json({
+      ok: true,
+      member,
+      member_id: member.member_id,
+      invoice_number: member.invoice_number,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gagal memverifikasi OTP.";
     return NextResponse.json(
-      { ok: false, error: "Gagal memverifikasi kode OTP." },
+      { ok: false, error: message },
       { status: 500 }
     );
   }
