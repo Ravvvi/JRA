@@ -20,8 +20,14 @@ function generateInvoiceNumber() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const email = String(body.email || "").trim().toLowerCase();
-    const otpCode = String(body.otp || body.otp_code || "").trim();
+    const email = String(body.email || body.memberEmail || body.member_email || "")
+      .trim()
+      .toLowerCase();
+    const otpCode = String(
+      body.otp || body.otpCode || body.otp_code || body.code || ""
+    )
+      .replace(/\D/g, "")
+      .trim();
 
     if (!email || !otpCode) {
       return NextResponse.json(
@@ -53,8 +59,11 @@ export async function POST(req: NextRequest) {
       .update({ verified: true })
       .eq("id", otpRecord.id);
 
-    const memberId = String(body.member_id || generateMemberId()).trim();
-    const invoiceNumber = String(body.invoice_number || generateInvoiceNumber()).trim();
+    const memberId = String(body.member_id || body.memberId || generateMemberId()).trim();
+    const invoiceNumber = String(
+      body.invoice_number || body.invoiceNumber || generateInvoiceNumber()
+    ).trim();
+    const cleanAmount = Number(String(body.amount || "100000").replace(/\D/g, "")) || 100000;
 
     const { data: member, error: insertError } = await supabase
       .from("members")
@@ -66,7 +75,7 @@ export async function POST(req: NextRequest) {
         whatsapp: String(body.whatsapp || body.phone || "").trim(),
         package_id: String(body.package_id || body.packageId || "komunitas-basic").trim(),
         shirt_size: String(body.shirt_size || body.shirtSize || "Dewasa L").trim(),
-        amount: Number(body.amount || 100000),
+        amount: cleanAmount,
         status: "PENDING",
       })
       .select()
