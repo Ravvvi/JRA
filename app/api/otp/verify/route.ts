@@ -64,6 +64,10 @@ export async function POST(req: NextRequest) {
       body.invoice_number || body.invoiceNumber || generateInvoiceNumber()
     ).trim();
     const cleanAmount = Number(String(body.amount || "100000").replace(/\D/g, "")) || 100000;
+    const packageId = String(body.package_id || body.packageId || "komunitas-basic").trim();
+    const packageTitle = String(
+      body.package_title || body.packageTitle || "Komunitas Basic"
+    ).trim();
 
     const { data: member, error: insertError } = await supabase
       .from("members")
@@ -73,7 +77,8 @@ export async function POST(req: NextRequest) {
         full_name: String(body.full_name || body.fullName || "").trim(),
         email,
         whatsapp: String(body.whatsapp || body.phone || "").trim(),
-        package_id: String(body.package_id || body.packageId || "komunitas-basic").trim(),
+        package_id: packageId,
+        package_title: packageTitle,
         shirt_size: String(body.shirt_size || body.shirtSize || "Dewasa L").trim(),
         amount: cleanAmount,
         status: "PENDING",
