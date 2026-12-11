@@ -77,7 +77,9 @@ export default function AdminPage() {
   useEffect(() => {
     const checkSession = async () => {
       try {
-        const res = await fetch("/api/admin-auth", { cache: "no-store" });
+        const res = await fetch(`/api/admin-auth?t=${Date.now()}`, {
+          cache: "no-store",
+        });
         if (res.ok) {
           setAuthStatus("admin");
         } else {
@@ -94,7 +96,7 @@ export default function AdminPage() {
     if (!targetDate) return;
     setIsLoadingAbsensi(true);
     try {
-      const res = await fetch(`/api/absensi?date=${targetDate}`, {
+      const res = await fetch(`/api/absensi?date=${targetDate}&t=${Date.now()}`, {
         cache: "no-store",
       });
       const data = await res.json();
@@ -110,24 +112,15 @@ export default function AdminPage() {
     }
   }, []);
 
-  const refreshData = useCallback(async () => {
-    setIsLoading(true);
+  const loadSiteSettings = useCallback(async () => {
     try {
-      const [membersRes, settingsRes] = await Promise.all([
-        fetch("/api/members", { cache: "no-store" }),
-        fetch("/api/site-settings", { cache: "no-store" }),
-      ]);
-
-      if (membersRes.status === 401) {
-        setAuthStatus("guest");
-        return;
-      }
-
-      const membersData = await membersRes.json();
-      if (membersData.ok && Array.isArray(membersData.members)) {
-        setMembers(membersData.members);
-      }
-
+      const settingsRes = await fetch(`/api/site-settings?t=${Date.now()}`, {
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+        },
+      });
       const settingsData = await settingsRes.json();
       if (settingsData.ok && settingsData.settings) {
         setLogoUrl(settingsData.settings.logoUrl || "");
@@ -138,19 +131,59 @@ export default function AdminPage() {
               DEFAULT_ADMIN_WHATSAPP
           )
         );
-        setPriceLabel(settingsData.settings.priceLabel);
-        setPriceAmount(settingsData.settings.priceAmount);
-        setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
-        setCategories(settingsData.settings.nextMeetCategories || []);
-        setPackages(settingsData.settings.packages || []);
-        setGalleryImages((settingsData.settings.galleryImages || []).slice(0, 5));
+        if (settingsData.settings.priceLabel) {
+          setPriceLabel(settingsData.settings.priceLabel);
+        }
+        if (typeof settingsData.settings.priceAmount === "number") {
+          setPriceAmount(settingsData.settings.priceAmount);
+        }
+        if (settingsData.settings.nextMeetSchedule) {
+          setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
+        }
+        setCategories(
+          Array.isArray(settingsData.settings.nextMeetCategories)
+            ? settingsData.settings.nextMeetCategories
+            : []
+        );
+        setPackages(
+          Array.isArray(settingsData.settings.packages)
+            ? settingsData.settings.packages
+            : []
+        );
+        setGalleryImages(
+          Array.isArray(settingsData.settings.galleryImages)
+            ? settingsData.settings.galleryImages.slice(0, 5)
+            : []
+        );
+      }
+    } catch (err) {
+      console.error("Gagal memuat pengaturan website:", err);
+    }
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    setIsLoading(true);
+    await loadSiteSettings();
+    try {
+      const membersRes = await fetch(`/api/members?t=${Date.now()}`, {
+        cache: "no-store",
+      });
+
+      if (membersRes.status === 401) {
+        setAuthStatus("guest");
+        return;
+      }
+
+      const membersData = await membersRes.json();
+      if (membersData.ok && Array.isArray(membersData.members)) {
+        setMembers(membersData.members);
       }
     } catch (err) {
       console.error("Gagal memuat data dari Supabase:", err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [loadSiteSettings]);
 
   useEffect(() => {
     if (authStatus === "admin") {
