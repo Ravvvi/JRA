@@ -112,6 +112,35 @@ export default function AdminPage() {
     }
   }, []);
 
+  const applySettingsToState = useCallback((settings: Record<string, unknown>) => {
+    setLogoUrl(typeof settings.logoUrl === "string" ? settings.logoUrl : "");
+    setAdminWhatsapp(
+      normalizeWhatsAppNumber(
+        (settings.adminWhatsapp as string) ||
+          (settings.admin_whatsapp as string) ||
+          DEFAULT_ADMIN_WHATSAPP
+      )
+    );
+    if (typeof settings.priceLabel === "string" && settings.priceLabel) {
+      setPriceLabel(settings.priceLabel);
+    }
+    if (typeof settings.priceAmount === "number") {
+      setPriceAmount(settings.priceAmount);
+    }
+    if (typeof settings.nextMeetSchedule === "string" && settings.nextMeetSchedule) {
+      setNextMeetSchedule(settings.nextMeetSchedule);
+    }
+    if (Array.isArray(settings.nextMeetCategories)) {
+      setCategories(settings.nextMeetCategories as string[]);
+    }
+    if (Array.isArray(settings.packages)) {
+      setPackages(settings.packages as PackageItem[]);
+    }
+    if (Array.isArray(settings.galleryImages)) {
+      setGalleryImages((settings.galleryImages as GallerySlideItem[]).slice(0, 5));
+    }
+  }, []);
+
   const loadSiteSettings = useCallback(async () => {
     try {
       const settingsRes = await fetch(`/api/site-settings?t=${Date.now()}`, {
@@ -123,43 +152,12 @@ export default function AdminPage() {
       });
       const settingsData = await settingsRes.json();
       if (settingsData.ok && settingsData.settings) {
-        setLogoUrl(settingsData.settings.logoUrl || "");
-        setAdminWhatsapp(
-          normalizeWhatsAppNumber(
-            settingsData.settings.adminWhatsapp ||
-              settingsData.settings.admin_whatsapp ||
-              DEFAULT_ADMIN_WHATSAPP
-          )
-        );
-        if (settingsData.settings.priceLabel) {
-          setPriceLabel(settingsData.settings.priceLabel);
-        }
-        if (typeof settingsData.settings.priceAmount === "number") {
-          setPriceAmount(settingsData.settings.priceAmount);
-        }
-        if (settingsData.settings.nextMeetSchedule) {
-          setNextMeetSchedule(settingsData.settings.nextMeetSchedule);
-        }
-        setCategories(
-          Array.isArray(settingsData.settings.nextMeetCategories)
-            ? settingsData.settings.nextMeetCategories
-            : []
-        );
-        setPackages(
-          Array.isArray(settingsData.settings.packages)
-            ? settingsData.settings.packages
-            : []
-        );
-        setGalleryImages(
-          Array.isArray(settingsData.settings.galleryImages)
-            ? settingsData.settings.galleryImages.slice(0, 5)
-            : []
-        );
+        applySettingsToState(settingsData.settings);
       }
     } catch (err) {
       console.error("Gagal memuat pengaturan website:", err);
     }
-  }, []);
+  }, [applySettingsToState]);
 
   const refreshData = useCallback(async () => {
     setIsLoading(true);
@@ -421,14 +419,9 @@ export default function AdminPage() {
       const data = await res.json();
       if (res.ok && data.ok) {
         if (data.settings) {
-          setAdminWhatsapp(data.settings.adminWhatsapp || normalizedAdminWa);
-          setLogoUrl(data.settings.logoUrl || "");
-          setGalleryImages(
-            Array.isArray(data.settings.galleryImages)
-              ? data.settings.galleryImages
-              : []
-          );
+          applySettingsToState(data.settings);
         }
+        await loadSiteSettings();
         setSaveMessage(
           "Pengaturan, logo, nomor WhatsApp & galeri foto berhasil disimpan ke database."
         );

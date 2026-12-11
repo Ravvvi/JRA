@@ -44,7 +44,11 @@ const DEFAULT_SETTINGS = {
   galleryImages: [],
 };
 
-export const dynamic = "force-dynamic";
+const NO_CACHE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
 
 export async function GET() {
   try {
@@ -57,7 +61,7 @@ export async function GET() {
     if (error || !data) {
       return NextResponse.json(
         { ok: true, settings: DEFAULT_SETTINGS },
-        { headers: { "Cache-Control": "no-store" } }
+        { headers: NO_CACHE_HEADERS }
       );
     }
 
@@ -87,12 +91,12 @@ export async function GET() {
             : [],
         },
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: NO_CACHE_HEADERS }
     );
   } catch {
     return NextResponse.json(
       { ok: true, settings: DEFAULT_SETTINGS },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: NO_CACHE_HEADERS }
     );
   }
 }
