@@ -219,7 +219,7 @@ export default function AdminPage() {
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxWidth = 320;
+          const maxWidth = 180;
           const scale = img.width > maxWidth ? maxWidth / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
@@ -230,7 +230,7 @@ export default function AdminPage() {
             return;
           }
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/png"));
+          resolve(canvas.toDataURL("image/webp", 0.8));
         };
         img.onerror = reject;
         img.src = String(reader.result);
@@ -260,7 +260,7 @@ export default function AdminPage() {
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxWidth = 960;
+          const maxWidth = 640;
           const scale = img.width > maxWidth ? maxWidth / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
@@ -271,7 +271,7 @@ export default function AdminPage() {
             return;
           }
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.78));
+          resolve(canvas.toDataURL("image/webp", 0.68));
         };
         img.onerror = reject;
         img.src = String(reader.result);
@@ -364,7 +364,6 @@ export default function AdminPage() {
         body: JSON.stringify({
           logoUrl,
           adminWhatsapp: normalizedAdminWa,
-          admin_whatsapp: normalizedAdminWa,
           priceLabel,
           priceAmount,
           nextMeetSchedule,
@@ -379,14 +378,35 @@ export default function AdminPage() {
         return;
       }
 
-      const data = await res.json();
-      if (data.ok) {
-        setSaveMessage("Pengaturan, logo, nomor WhatsApp & galeri foto berhasil disimpan ke database.");
-      } else {
-        setSaveMessage("Gagal menyimpan pengaturan.");
+      if (res.status === 413) {
+        setSaveMessage(
+          "Gagal menyimpan: Ukuran total gambar terlalu besar. Hapus lalu upload ulang foto."
+        );
+        return;
       }
-    } catch {
-      setSaveMessage("Terjadi kesalahan koneksi saat menyimpan.");
+
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        if (data.settings) {
+          setAdminWhatsapp(data.settings.adminWhatsapp || normalizedAdminWa);
+          setLogoUrl(data.settings.logoUrl || "");
+          setGalleryImages(
+            Array.isArray(data.settings.galleryImages)
+              ? data.settings.galleryImages
+              : []
+          );
+        }
+        setSaveMessage(
+          "Pengaturan, logo, nomor WhatsApp & galeri foto berhasil disimpan ke database."
+        );
+      } else {
+        setSaveMessage(
+          "Gagal menyimpan pengaturan: " + (data.error || `HTTP ${res.status}`)
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Kesalahan jaringan";
+      setSaveMessage("Terjadi kesalahan koneksi saat menyimpan: " + msg);
     } finally {
       setIsSavingSettings(false);
     }
@@ -604,7 +624,13 @@ export default function AdminPage() {
           </div>
 
           {saveMessage && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+            <div
+              className={`p-3 rounded-xl border text-xs font-semibold ${
+                saveMessage.startsWith("Gagal") || saveMessage.startsWith("Terjadi")
+                  ? "bg-red-50 border-red-200 text-red-800"
+                  : "bg-emerald-50 border-emerald-200 text-emerald-800"
+              }`}
+            >
               {saveMessage}
             </div>
           )}
@@ -633,7 +659,7 @@ export default function AdminPage() {
                   </div>
                 )}
                 <span className="text-sm font-extrabold text-slate-900">
-                  Java<span className="text-blue-600">Robotik</span>
+                  Java<span className="text-blue-600">Robotik</span> Community
                 </span>
               </div>
 

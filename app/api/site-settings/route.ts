@@ -22,25 +22,29 @@ const DEFAULT_SETTINGS = {
   packages: [
     {
       id: "basic",
-      title: "Kelas Komunitas Cafe (Basic)",
+      title: "Komunitas Basic",
       status: "READY",
-      description: "Pengenalan komponen dasar, sensor, dan rakit rangkaian pertama.",
+      description: "Belajar kolaboratif berkelompok setiap hari Minggu di cafe.",
     },
     {
       id: "premium",
-      title: "Kelas Komunitas Cafe (Premium)",
+      title: "Komunitas Premium",
       status: "READY",
-      description: "Pemrograman mikrokontroler, kontrol aktuator, dan proyek mini.",
+      description:
+        "Biaya Rp 500.000 (1x bayar di awal) — peserta mendapat 1 robot sendiri yang diberikan langsung untuk dibawa pulang.",
     },
     {
       id: "iot-advanced",
-      title: "Kelas IoT & Otomasi Lanjutan",
+      title: "Private Course",
       status: "COMING_SOON",
-      description: "Integrasi Wi-Fi, dashboard kontrol HP, dan sistem otomatis.",
+      description:
+        "Pendampingan eksklusif satu siswa satu coach langsung di rumah Anda. Segera hadir!",
     },
   ],
   galleryImages: [],
 };
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -48,43 +52,62 @@ export async function GET() {
       .from("jra_site_settings")
       .select("*")
       .eq("id", "main")
-      .single();
+      .maybeSingle();
 
     if (error || !data) {
-      return NextResponse.json({ ok: true, settings: DEFAULT_SETTINGS });
+      return NextResponse.json(
+        { ok: true, settings: DEFAULT_SETTINGS },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const normalizedWhatsapp = normalizeWhatsAppNumber(
       data.admin_whatsapp || ADMIN_WHATSAPP
     );
 
-    return NextResponse.json({
-      ok: true,
-      settings: {
-        logoUrl: data.logo_url || "",
-        adminWhatsapp: normalizedWhatsapp,
-        priceLabel: data.price_label,
-        priceAmount: data.price_amount,
-        nextMeetSchedule: data.next_meet_schedule,
-        nextMeetCategories: data.next_meet_categories || [],
-        packages: data.packages || [],
-        galleryImages: Array.isArray(data.gallery_images)
-          ? data.gallery_images.slice(0, 5)
-          : [],
+    return NextResponse.json(
+      {
+        ok: true,
+        settings: {
+          logoUrl: data.logo_url || "",
+          adminWhatsapp: normalizedWhatsapp,
+          priceLabel: data.price_label || DEFAULT_SETTINGS.priceLabel,
+          priceAmount:
+            typeof data.price_amount === "number"
+              ? data.price_amount
+              : Number(data.price_amount || DEFAULT_SETTINGS.priceAmount),
+          nextMeetSchedule:
+            data.next_meet_schedule || DEFAULT_SETTINGS.nextMeetSchedule,
+          nextMeetCategories: Array.isArray(data.next_meet_categories)
+            ? data.next_meet_categories
+            : [],
+          packages: Array.isArray(data.packages) ? data.packages : [],
+          galleryImages: Array.isArray(data.gallery_images)
+            ? data.gallery_images.slice(0, 5)
+            : [],
+        },
       },
-    });
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
-    return NextResponse.json({ ok: true, settings: DEFAULT_SETTINGS });
+    return NextResponse.json(
+      { ok: true, settings: DEFAULT_SETTINGS },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 }
 
 export async function PUT(req: Request) {
   const cookieStore = await cookies();
   const session = cookieStore.get("jra_admin_session")?.value;
-  const expectedSecret = process.env.ADMIN_SESSION_SECRET || "jra-secret-fallback";
+  const expectedSecret =
+    process.env.ADMIN_SESSION_SECRET || "jra-secret-fallback";
 
   if (session !== expectedSecret) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(
+      { ok: false, error: "Sesi admin habis, silakan login ulang." },
+      { status: 401 }
+    );
   }
 
   try {
@@ -96,22 +119,24 @@ export async function PUT(req: Request) {
       body.adminWhatsapp || body.admin_whatsapp || ADMIN_WHATSAPP
     );
 
+    const payload = {
+      id: "main",
+      logo_url: String(body.logoUrl || ""),
+      admin_whatsapp: normalizedWhatsapp,
+      price_label: String(body.priceLabel || "Rp 100.000"),
+      price_amount: Number(body.priceAmount || 100000),
+      next_meet_schedule: String(body.nextMeetSchedule || ""),
+      next_meet_categories: Array.isArray(body.nextMeetCategories)
+        ? body.nextMeetCategories
+        : [],
+      packages: Array.isArray(body.packages) ? body.packages : [],
+      gallery_images: cleanGallery,
+      updated_at: new Date().toISOString(),
+    };
+
     const { error } = await supabase
       .from("jra_site_settings")
-      .upsert({
-        id: "main",
-        logo_url: String(body.logoUrl || ""),
-        admin_whatsapp: normalizedWhatsapp,
-        price_label: String(body.priceLabel || "Rp 100.000"),
-        price_amount: Number(body.priceAmount || 100000),
-        next_meet_schedule: String(body.nextMeetSchedule || ""),
-        next_meet_categories: Array.isArray(body.nextMeetCategories)
-          ? body.nextMeetCategories
-          : [],
-        packages: Array.isArray(body.packages) ? body.packages : [],
-        gallery_images: cleanGallery,
-        updated_at: new Date().toISOString(),
-      });
+      .upsert(payload, { onConflict: "id" });
 
     if (error) {
       return NextResponse.json(
@@ -120,11 +145,22 @@ export async function PUT(req: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json(
-      { ok: false, error: "Data pengaturan tidak valid." },
-      { status: 400 }
-    );
+    return NextResponse.json({
+      ok: true,
+      settings: {
+        logoUrl: payload.logo_url,
+        adminWhatsapp: payload.admin_whatsapp,
+        priceLabel: payload.price_label,
+        priceAmount: payload.price_amount,
+        nextMeetSchedule: payload.next_meet_schedule,
+        nextMeetCategories: payload.next_meet_categories,
+        packages: payload.packages,
+        galleryImages: payload.gallery_images,
+      },
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Data pengaturan tidak valid.";
+    return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }
