@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -15,6 +16,74 @@ function generateMemberId() {
 function generateInvoiceNumber() {
   const randomDigits = Math.floor(100000 + Math.random() * 900000);
   return `INV-JRC-${randomDigits}`;
+}
+
+function mapPackageTitle(packageId: string) {
+  if (packageId === "komunitas-premium" || packageId === "premium") {
+    return "Komunitas Premium";
+  }
+  if (packageId === "iot-advanced" || packageId === "private-course") {
+    return "Private Course";
+  }
+  return "Komunitas Basic";
+}
+
+function formatRupiah(amount: number) {
+  return "Rp " + new Intl.NumberFormat("id-ID").format(Number(amount || 0));
+}
+
+export async function GET() {
+  const cookieStore = await cookies();
+  const session = cookieStore.get("jra_admin_session")?.value;
+  const expectedSecret =
+    process.env.ADMIN_SESSION_SECRET || "jra-secret-fallback";
+
+  if (session !== expectedSecret) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("members")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: 500 }
+      );
+    }
+
+    const mapped = (data || []).map((row) => ({
+      memberId: row.member_id,
+      invoiceNumber: row.invoice_number,
+      fullName: row.full_name,
+      email: row.email,
+      whatsapp: row.whatsapp,
+      packageId: row.package_id,
+      packageTitle: row.package_title || mapPackageTitle(row.package_id),
+      shirtSize: row.shirt_size,
+      amount:
+        typeof row.amount === "number"
+          ? formatRupiah(row.amount)
+          : String(row.amount || "Rp 100.000"),
+      status: row.status,
+      createdAt: row.created_at,
+    }));
+
+    return NextResponse.json(
+      { ok: true, members: mapped },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Gagal memuat data member.";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {

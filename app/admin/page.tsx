@@ -37,6 +37,16 @@ function normalizeWhatsAppNumber(raw?: string | null): string {
   return "62" + digits;
 }
 
+async function safeParseJson(res: Response) {
+  const rawText = await res.text();
+  if (!rawText) return null;
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    return null;
+  }
+}
+
 export default function AdminPage() {
   const [authStatus, setAuthStatus] = useState<"checking" | "guest" | "admin">("checking");
   const [usernameInput, setUsernameInput] = useState("");
@@ -99,8 +109,12 @@ export default function AdminPage() {
       const res = await fetch(`/api/absensi?date=${targetDate}&t=${Date.now()}`, {
         cache: "no-store",
       });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.records)) {
+      if (!res.ok) {
+        setAbsensiRecords([]);
+        return;
+      }
+      const data = await safeParseJson(res);
+      if (data && data.ok && Array.isArray(data.records)) {
         setAbsensiRecords(data.records);
       } else {
         setAbsensiRecords([]);
@@ -150,8 +164,9 @@ export default function AdminPage() {
           Pragma: "no-cache",
         },
       });
-      const settingsData = await settingsRes.json();
-      if (settingsData.ok && settingsData.settings) {
+      if (!settingsRes.ok) return;
+      const settingsData = await safeParseJson(settingsRes);
+      if (settingsData && settingsData.ok && settingsData.settings) {
         applySettingsToState(settingsData.settings);
       }
     } catch (err) {
@@ -172,8 +187,13 @@ export default function AdminPage() {
         return;
       }
 
-      const membersData = await membersRes.json();
-      if (membersData.ok && Array.isArray(membersData.members)) {
+      if (!membersRes.ok) {
+        setMembers([]);
+        return;
+      }
+
+      const membersData = await safeParseJson(membersRes);
+      if (membersData && membersData.ok && Array.isArray(membersData.members)) {
         setMembers(membersData.members);
       }
     } catch (err) {
@@ -209,10 +229,10 @@ export default function AdminPage() {
           password: passwordInput,
         }),
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
 
-      if (!res.ok || !data.ok) {
-        setLoginError(data.error || "Username atau password admin salah.");
+      if (!res.ok || !data || !data.ok) {
+        setLoginError((data && data.error) || "Username atau password admin salah.");
         return;
       }
 
@@ -416,8 +436,8 @@ export default function AdminPage() {
         return;
       }
 
-      const data = await res.json();
-      if (res.ok && data.ok) {
+      const data = await safeParseJson(res);
+      if (res.ok && data && data.ok) {
         if (data.settings) {
           applySettingsToState(data.settings);
         }
@@ -427,7 +447,8 @@ export default function AdminPage() {
         );
       } else {
         setSaveMessage(
-          "Gagal menyimpan pengaturan: " + (data.error || `HTTP ${res.status}`)
+          "Gagal menyimpan pengaturan: " +
+            ((data && data.error) || `HTTP ${res.status}`)
         );
       }
     } catch (err) {
